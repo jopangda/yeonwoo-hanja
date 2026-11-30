@@ -320,6 +320,25 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 @keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 body.ffs-on{overflow:hidden}
+/* ---- 문장 속 한자어 ---- */
+.wqp{position:relative;gap:8px;padding-top:34px}
+.wtag{top:10px;left:12px;font-size:14px;padding:2px 10px}
+.wsen{font-size:28px;line-height:1.7;margin:0;text-align:center;word-break:keep-all;text-wrap:balance}
+.wd{display:inline-block;border-bottom:4px solid var(--seal);padding:0 2px;margin:0;color:var(--seal);font-weight:700}
+.wd.wh{font-family:var(--display);font-weight:900;font-size:1.35em;line-height:1.2;color:var(--ink)}
+.wd ruby rt{font-family:var(--body);font-size:.42em;color:var(--seal);font-weight:700}
+.wmean{font-size:18px}
+.whint:empty{display:none}
+.wchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.wchip{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--lc);border-radius:999px;padding:2px 10px 2px 4px;font-size:16px;background:#fff}
+.wchip b{font-family:var(--display);font-weight:900;font-size:22px;background:var(--lc);color:var(--lt,#fff);border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.wopts .wo{font-size:28px;word-break:keep-all;text-align:center}
+.wopts .wo.h{font-family:var(--display);font-weight:900;font-size:44px}
+.wopts.long .wo{font-size:20px;line-height:1.3}
+#stage.q .wopts .opt .h{font-size:44px}
+.wfb .th{font-size:34px;white-space:nowrap}
+.wfb .wchips{justify-content:flex-start}
+@media (max-width:600px){.wsen{font-size:22px}.wopts .wo{font-size:22px}.wopts .wo.h{font-size:34px}#stage.q .wopts .opt .h{font-size:34px}}
 /* ---- 왕관 5개 선물 팝업 ---- */
 .giftbox .gcrowns{font-family:var(--emoji);font-size:34px;letter-spacing:2px}
 .gdad{position:relative;margin:6px 0}
@@ -440,6 +459,7 @@ body.ffs-on{overflow:hidden}
 
 <script src="config.js"></script>
 <script src="idioms.js"></script>
+<script src="words.js"></script>
 <script>
 const LV=[
   {k:'8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
@@ -879,7 +899,8 @@ function toggleLevel(k){
   afterLevels();
 }
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
-const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},{k:'idiom',name:'성어',ic:'📜'}];
+const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},{k:'word',name:'한자어',ic:'💬'}];
+if(S.mode==='idiom')S.mode='word'; /* 성어는 아직 어려워서 문장 속 한자어 놀이로 바꿈 (성어 코드는 남겨 둠) */
 function renderTabs(){
   $('#tabs').replaceChildren(...MODES.map(m=>el('button',{class:'tab',role:'tab','aria-selected':String(S.mode===m.k),onclick:()=>{S.mode=m.k;savePrefs();renderTabs();startMode()}},el('span',{class:'ti','aria-hidden':'true'},m.ic),m.name)));
 }
@@ -1049,8 +1070,9 @@ function startMode(){
   hideOv();try{speechSynthesis.cancel()}catch(e){}
   if(S.mode!=='flash'){closeFlashLayer();flashPrev=S.mode}else if(!pool().length)closeFlashLayer();
   document.body.classList.toggle('idm',S.mode==='idiom');
-  $('#stage').className=S.mode==='match'?'m':S.mode==='quiz'?'two q':S.mode==='idiom'?'two i':'two';setSH();
+  $('#stage').className=S.mode==='match'?'m':S.mode==='quiz'||S.mode==='word'?'two q':S.mode==='idiom'?'two i':'two';setSH();
   if(S.mode==='idiom'){newIdiom();return}
+  if(S.mode==='word'){newWord();return}
   if(!pool().length){
     $('#stage').replaceChildren(el('div',{class:'empty'},el('p',{style:'font-size:22px;margin:0 0 6px'},'아직 틀린 글자가 없어요'),el('p',{class:'muted',style:'margin:0 0 12px'},'퀴즈에서 틀리거나 카드 공부에서 "또 볼래요"를 누른 글자가 여기에 모여요.'),el('button',{class:'btn primary',onclick:()=>{S.review=false;renderLevels();startMode()}},'돌아가기')));
     return;
@@ -1300,6 +1322,83 @@ function endQuiz(){
   const n=Q.qs.length,r=Q.right,need=Math.ceil(n*.7),pass=r>=need;
   if(pass)award();
   showOv(pass?'퀴즈 통과!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newQuiz,pass);
+}
+
+/* ---------- 문장 속 한자어 ---------- */
+/* 한자 시험처럼 문장 안에 한자어를 넣고, 읽기·뜻·한자를 고르게 해요 */
+const LVI=k=>LV.findIndex(l=>l.k===k);
+const CH=Object.fromEntries(ALL.map(c=>[c.h,c]));
+const WORDS=String(window.WORD_RAW||'').trim().split('\n').filter(Boolean).map(line=>{
+  const [h,r,m,sen]=line.split('|');const cs=[...h].map(x=>CH[x]);
+  return {h,r,m,sen,cs,lv:Math.max(...cs.map(c=>c?LVI(c.lv):9))};
+}).filter(w=>w.cs.every(Boolean));
+function wordPool(){
+  if(S.review){const wr=new Set(wrongList().map(c=>c.h));const p=WORDS.filter(w=>w.cs.some(c=>wr.has(c.h)));if(p.length>=4)return p}
+  const top=Math.max(...S.levels.map(LVI)),sel=new Set(S.levels);
+  const all=WORDS.filter(w=>w.lv<=top),p=all.filter(w=>w.cs.some(c=>sel.has(c.lv)));
+  return p.length>=4?p:all;
+}
+let WQ=null;
+const WTYPES=['eum','mean','pick'];
+function wDistract(w,key,p){
+  const same=w2=>w2.h!==w.h&&w2[key]!==w[key];
+  const share=shuffle(p.filter(x=>same(x)&&x.cs.some(c=>w.h.includes(c.h))));
+  const len=shuffle(p.filter(x=>same(x)&&x.h.length===w.h.length));
+  const any=shuffle(WORDS.filter(same));
+  const out=[];
+  if(key!=='m'&&w.h.length===2){const rv=key==='r'?[...w.r].reverse().join(''):[...w.h].reverse().join('');if(rv!==w[key])out.push(rv)}
+  for(const x of [...share.slice(0,1),...len,...any]){if(out.length>=3)break;if(!out.includes(x[key])&&x[key]!==w[key])out.push(x[key])}
+  return out.slice(0,3);
+}
+function newWord(){
+  const p=wordPool();
+  if(!p.length){$('#stage').replaceChildren(el('div',{class:'empty'},'고른 급수에 맞는 한자어가 아직 없어요.'));return}
+  const key={eum:'r',mean:'m',pick:'h'};
+  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map((w,i)=>{const type=WTYPES[(i+(Math.random()*3|0))%3];return {w,type,opts:shuffle([w[key[type]],...wDistract(w,key[type],p)]),res:null,hint:false}});
+  WQ={qs,i:0,right:0};drawWord();
+}
+function sentEl(w,show){
+  const [a,b]=w.sen.split('{}');
+  return el('p',{class:'wsen'},a,el('span',{class:'wd'+(show==='h'?' wh':'')},show==='h'?w.h:w.r),b);
+}
+function charChips(w,withEum=true){
+  return el('div',{class:'wchips'},...w.cs.map((c,i)=>{const syl=[...w.r][i];
+    return el('span',{class:'wchip',style:cvars(c)},el('b',{},c.h),withEum?(c.eum===syl?say(c):`${c.hun} ${c.eum}→${syl}`):c.hun)}));
+}
+function drawWord(){
+  const q=WQ.qs[WQ.i],w=q.w;
+  const dots=el('div',{class:'dots','aria-label':`${WQ.qs.length}문제 중 ${WQ.i+1}번째`},...WQ.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===WQ.i?' cur':'')})));
+  const ask={eum:'밑줄 친 한자어는 어떻게 읽을까요?',mean:'밑줄 친 한자어는 무슨 뜻일까요?',pick:'밑줄 친 말을 한자로 쓰면?'}[q.type];
+  const hintBox=el('div',{class:'whint'},q.hint?charChips(w,q.type!=='eum'):null);
+  const hintBtn=q.type==='pick'?el('div',{class:'muted wmean'},`뜻: ${w.m}`):
+    el('button',{class:'btn sm',onclick:e=>{q.hint=true;hintBox.replaceChildren(charChips(w,q.type!=='eum'));e.currentTarget.remove()}},q.type==='eum'?'💡 글자 뜻 보기':'💡 글자 힌트');
+  const prompt=el('div',{class:'qp wqp',style:cvars(w.cs[w.cs.length-1])},el('span',{class:'tag wtag'},LV[w.lv].name),sentEl(w,q.type==='pick'?'r':'h'),el('p',{class:'ask'},ask),q.hint&&q.type!=='pick'?null:hintBtn,hintBox);
+  const opts=el('div',{class:'opts4 wopts'+(q.type==='mean'?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerWord(o,e.currentTarget)},
+    el('span',{class:q.type==='pick'?'wo h':'wo'},o))));
+  $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${WQ.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
+}
+function answerWord(o,btn){
+  const q=WQ.qs[WQ.i],w=q.w;if(q.res)return;
+  const key={eum:'r',mean:'m',pick:'h'}[q.type],ok=o===w[key];q.res=ok?'r':'w';
+  [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===w[key])b.classList.add('good')});
+  if(!ok)btn.classList.add('bad');
+  if(ok){WQ.right++;sfx.good();w.cs.forEach(hit);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();w.cs.forEach(miss)}
+  if(S.voice)speakText(w.sen.replace('{}',w.r));
+  document.querySelectorAll('.dot')[WQ.i]?.classList.add(q.res);
+  $('#qscore').textContent=`맞힌 문제 ${WQ.right}`;
+  const wd=$('.wqp .wd');if(wd){wd.replaceChildren(el('ruby',{},w.h,el('rt',{},w.r)));wd.classList.add('wh')}
+  const last=WQ.i===WQ.qs.length-1;
+  $('#qfb').replaceChildren(
+    el('div',{class:'fbcard wfb'},el('span',{class:'th'},w.h),el('div',{},
+      el('div',{style:'font-size:20px'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+`${w.r} = ${w.m}`),
+      charChips(w))),
+    el('button',{class:'btn primary big',onclick:()=>{if(last)endWord();else{WQ.i++;drawWord()}}},last?'결과 보기':'다음 문제'));
+  $('#qfb .btn')?.focus({preventScroll:true});
+}
+function endWord(){
+  const n=WQ.qs.length,r=WQ.right,need=Math.ceil(n*.7),pass=r>=need;
+  if(pass)award();
+  showOv(pass?'한자어 박사!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newWord,pass);
 }
 
 /* ---------- 쓰기 ---------- */

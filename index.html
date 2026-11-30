@@ -339,6 +339,34 @@ body.ffs-on{overflow:hidden}
 .wfb .th{font-size:34px;white-space:nowrap}
 .wfb .wchips{justify-content:flex-start}
 @media (max-width:600px){.wsen{font-size:22px}.wopts .wo{font-size:22px}.wopts .wo.h{font-size:34px}#stage.q .wopts .opt .h{font-size:34px}}
+/* ---- 소리 조각 · 시험 문제 ---- */
+.bbox{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:560px;width:100%;margin:0 auto}
+.bslots{display:flex;gap:8px;justify-content:center}
+.bslot{width:68px;height:68px;border-radius:16px;border:3px dashed var(--line);background:#fff;display:grid;place-items:center;font-size:32px;font-weight:700}
+.bslot.on{border-style:solid;border-color:var(--ink)}
+.bslots.good .bslot{border-color:var(--good);background:#E6F8EF}
+.bslots.bad .bslot{border-color:var(--seal);background:#FFECEC}
+.bans{font-size:20px}.bans b{color:var(--good);font-size:26px}
+.btiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+#stage.q .btiles .btile,.btiles .btile{min-height:72px;font-size:30px;font-weight:700}
+.btiles .btile:disabled{opacity:.3}
+.xqp{position:relative;padding-top:34px;gap:6px}
+.xsv{background:#fff;border-radius:14px;line-height:0}
+.xpair,.xfour{display:flex;align-items:center;gap:10px;justify-content:center}
+.xh{font-family:var(--display);font-weight:900;font-size:76px;line-height:1.1}
+.xfour .xh{font-size:58px}
+.xq{color:var(--seal);border-bottom:4px solid var(--seal);min-width:.9em;text-align:center}
+.xq.done{color:var(--good);border-color:var(--good)}
+.xarr{font-size:40px;color:var(--muted)}
+.xopts .wo.h{font-family:var(--display);font-weight:900;font-size:56px}
+#stage.q .xopts .opt .h{font-size:56px}
+.xopts.num .wo{font-size:30px;font-weight:700}
+.xstrip{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.xstep{display:flex;flex-direction:column;align-items:center;font-size:12px;border-radius:8px;padding:2px;background:#fff;border:1px solid var(--line)}
+.xstep.on{border:2px solid var(--seal)}
+.xstep b{font-weight:700}
+.xfb{align-items:flex-start}
+@media (max-width:600px){.xh{font-size:60px}.xfour .xh{font-size:46px}.bslot{width:56px;height:56px;font-size:26px}#stage.q .btiles .btile,.btiles .btile{min-height:60px;font-size:24px}}
 /* ---- 왕관 5개 선물 팝업 ---- */
 .giftbox .gcrowns{font-family:var(--emoji);font-size:34px;letter-spacing:2px}
 .gdad{position:relative;margin:6px 0}
@@ -899,8 +927,10 @@ function toggleLevel(k){
   afterLevels();
 }
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
-const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},{k:'word',name:'한자어',ic:'💬'}];
-if(S.mode==='idiom')S.mode='word'; /* 성어는 아직 어려워서 문장 속 한자어 놀이로 바꿈 (성어 코드는 남겨 둠) */
+/* 어문회 시험에 맞춰 정리: 짝 맞추기·성어는 숨김 (코드와 진도는 남겨 둠) */
+const MODES=[{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'훈음 퀴즈',ic:'🎯'},{k:'word',name:'한자어',ic:'💬'},{k:'exam',name:'시험 문제',ic:'📝'},{k:'write',name:'쓰기',ic:'✏️'}];
+if(S.mode==='idiom')S.mode='word';
+if(!MODES.some(m=>m.k===S.mode))S.mode='quiz'; /* 성어는 아직 어려워서 문장 속 한자어 놀이로 바꿈 (성어 코드는 남겨 둠) */
 function renderTabs(){
   $('#tabs').replaceChildren(...MODES.map(m=>el('button',{class:'tab',role:'tab','aria-selected':String(S.mode===m.k),onclick:()=>{S.mode=m.k;savePrefs();renderTabs();startMode()}},el('span',{class:'ti','aria-hidden':'true'},m.ic),m.name)));
 }
@@ -1070,9 +1100,10 @@ function startMode(){
   hideOv();try{speechSynthesis.cancel()}catch(e){}
   if(S.mode!=='flash'){closeFlashLayer();flashPrev=S.mode}else if(!pool().length)closeFlashLayer();
   document.body.classList.toggle('idm',S.mode==='idiom');
-  $('#stage').className=S.mode==='match'?'m':S.mode==='quiz'||S.mode==='word'?'two q':S.mode==='idiom'?'two i':'two';setSH();
+  $('#stage').className=S.mode==='match'?'m':S.mode==='quiz'||S.mode==='word'||S.mode==='exam'?'two q':S.mode==='idiom'?'two i':'two';setSH();
   if(S.mode==='idiom'){newIdiom();return}
   if(S.mode==='word'){newWord();return}
+  if(S.mode==='exam'){newExam();return}
   if(!pool().length){
     $('#stage').replaceChildren(el('div',{class:'empty'},el('p',{style:'font-size:22px;margin:0 0 6px'},'아직 틀린 글자가 없어요'),el('p',{class:'muted',style:'margin:0 0 12px'},'퀴즈에서 틀리거나 카드 공부에서 "또 볼래요"를 누른 글자가 여기에 모여요.'),el('button',{class:'btn primary',onclick:()=>{S.review=false;renderLevels();startMode()}},'돌아가기')));
     return;
@@ -1252,7 +1283,7 @@ function drawFlash(){
     rotHint());
 }
 /* 카드 공부는 언제나 가로 전체 화면으로만 */
-let flashPrev='match',rotSkip=false;
+let flashPrev='quiz',rotSkip=false;
 function rotHint(){
   return el('div',{class:'frot'+(rotSkip?' skip':'')},el('div',{class:'frot-ic','aria-hidden':'true'},'📱'),el('p',{},'가로로 돌려 주세요'),
     el('button',{class:'btn sm',onclick:e=>{rotSkip=true;e.currentTarget.parentElement.classList.add('skip')}},'그냥 볼래요'));
@@ -1279,7 +1310,7 @@ function closeFlashLayer(){
   try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
 }
 function leaveFlash(){
-  closeFlashLayer();S.mode=flashPrev&&flashPrev!=='flash'?flashPrev:'match';savePrefs();renderTabs();startMode();
+  closeFlashLayer();S.mode=flashPrev&&flashPrev!=='flash'?flashPrev:'quiz';savePrefs();renderTabs();startMode();
 }
 function moveF(d){
   if(d>0&&F.i===F.list.length-1){award();showOv('한 바퀴 끝!',`카드 ${F.list.length}장을 다 봤어요`,newFlash);return}
@@ -1339,7 +1370,7 @@ function wordPool(){
   return p.length>=4?p:all;
 }
 let WQ=null;
-const WTYPES=['eum','mean','pick'];
+const WTYPES=['eum','build','mean','pick'];
 function wDistract(w,key,p){
   const same=w2=>w2.h!==w.h&&w2[key]!==w[key];
   const share=shuffle(p.filter(x=>same(x)&&x.cs.some(c=>w.h.includes(c.h))));
@@ -1354,8 +1385,16 @@ function newWord(){
   const p=wordPool();
   if(!p.length){$('#stage').replaceChildren(el('div',{class:'empty'},'고른 급수에 맞는 한자어가 아직 없어요.'));return}
   const key={eum:'r',mean:'m',pick:'h'};
-  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map((w,i)=>{const type=WTYPES[(i+(Math.random()*3|0))%3];return {w,type,opts:shuffle([w[key[type]],...wDistract(w,key[type],p)]),res:null,hint:false}});
+  const off=Math.random()*4|0;
+  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map((w,i)=>{const type=WTYPES[(i+off)%4];return type==='build'?{w,type,tiles:buildTiles(w),got:[],res:null,hint:false}:{w,type,opts:shuffle([w[key[type]],...wDistract(w,key[type],p)]),res:null,hint:false}});
   WQ={qs,i:0,right:0};drawWord();
+}
+/* 직접 쓰는 시험에 대비: 소리 조각을 순서대로 눌러 읽기를 완성 */
+function buildTiles(w){
+  const need=[...w.r],bag=new Set(need),eums=shuffle([...new Set(ALL.map(c=>c.eum))]);
+  w.cs.forEach(c=>{const o=ALL.filter(x=>x.hun===c.hun&&x.eum!==c.eum);o.forEach(x=>bag.size<need.length+4&&bag.add(x.eum))});
+  for(const e of eums){if(bag.size>=Math.max(6,need.length+4))break;bag.add(e)}
+  return shuffle([...need,...[...bag].filter(e=>!need.includes(e))]);
 }
 function sentEl(w,show){
   const [a,b]=w.sen.split('{}');
@@ -1368,21 +1407,30 @@ function charChips(w,withEum=true){
 function drawWord(){
   const q=WQ.qs[WQ.i],w=q.w;
   const dots=el('div',{class:'dots','aria-label':`${WQ.qs.length}문제 중 ${WQ.i+1}번째`},...WQ.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===WQ.i?' cur':'')})));
-  const ask={eum:'밑줄 친 한자어는 어떻게 읽을까요?',mean:'밑줄 친 한자어는 무슨 뜻일까요?',pick:'밑줄 친 말을 한자로 쓰면?'}[q.type];
-  const hintBox=el('div',{class:'whint'},q.hint?charChips(w,q.type!=='eum'):null);
+  const ask={build:'소리 조각을 차례대로 눌러 읽는 소리를 만들어요',eum:'밑줄 친 한자어는 어떻게 읽을까요?',mean:'밑줄 친 한자어는 무슨 뜻일까요?',pick:'밑줄 친 말을 한자로 쓰면?'}[q.type];
+  const noEum=q.type==='eum'||q.type==='build';
+  const hintBox=el('div',{class:'whint'},q.hint?charChips(w,!noEum):null);
   const hintBtn=q.type==='pick'?el('div',{class:'muted wmean'},`뜻: ${w.m}`):
-    el('button',{class:'btn sm',onclick:e=>{q.hint=true;hintBox.replaceChildren(charChips(w,q.type!=='eum'));e.currentTarget.remove()}},q.type==='eum'?'💡 글자 뜻 보기':'💡 글자 힌트');
+    el('button',{class:'btn sm',onclick:e=>{q.hint=true;hintBox.replaceChildren(charChips(w,!noEum));e.currentTarget.remove()}},noEum?'💡 글자 뜻 보기':'💡 글자 힌트');
   const prompt=el('div',{class:'qp wqp',style:cvars(w.cs[w.cs.length-1])},el('span',{class:'tag wtag'},LV[w.lv].name),sentEl(w,q.type==='pick'?'r':'h'),el('p',{class:'ask'},ask),q.hint&&q.type!=='pick'?null:hintBtn,hintBox);
-  const opts=el('div',{class:'opts4 wopts'+(q.type==='mean'?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerWord(o,e.currentTarget)},
+  const opts=q.type==='build'?buildEl(q):el('div',{class:'opts4 wopts'+(q.type==='mean'?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerWord(o,e.currentTarget)},
     el('span',{class:q.type==='pick'?'wo h':'wo'},o))));
   $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${WQ.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
 }
+function buildEl(q){
+  const n=[...q.w.r].length;
+  const slots=el('div',{class:'bslots'},...Array.from({length:n},(_,i)=>el('span',{class:'bslot'+(q.got[i]?' on':'')},q.got[i]?q.tiles[q.got[i].i]:'')));
+  const tiles=el('div',{class:'btiles'},...q.tiles.map((t,i)=>el('button',{class:'opt btile',disabled:q.res||q.got.some(g=>g.i===i)?true:false,onclick:()=>{if(q.res)return;q.got.push({i});sfx.flip&&sfx.flip();if(q.got.length===n)answerWord(q.got.map(g=>q.tiles[g.i]).join(''),null);else $('#bbox').replaceWith(buildEl(q))}},t)));
+  return el('div',{class:'bbox',id:'bbox'},slots,tiles,
+    el('div',{class:'row center'},el('button',{class:'btn',disabled:q.res||!q.got.length?true:false,onclick:()=>{q.got.pop();$('#bbox').replaceWith(buildEl(q))}},'⌫ 하나 지우기')));
+}
 function answerWord(o,btn){
   const q=WQ.qs[WQ.i],w=q.w;if(q.res)return;
-  const key={eum:'r',mean:'m',pick:'h'}[q.type],ok=o===w[key];q.res=ok?'r':'w';
-  [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===w[key])b.classList.add('good')});
-  if(!ok)btn.classList.add('bad');
-  if(ok){WQ.right++;sfx.good();w.cs.forEach(hit);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();w.cs.forEach(miss)}
+  const key={eum:'r',build:'r',mean:'m',pick:'h'}[q.type],ok=o===w[key];q.res=ok?'r':'w';
+  if(q.type==='build'){$('#bbox').replaceWith(buildEl(q));const sl=$('#bbox .bslots');sl.classList.add(ok?'good':'bad');if(!ok)sl.after(el('div',{class:'bans'},'정답: ',el('b',{},w.r)))}
+  else{[...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===w[key])b.classList.add('good')});
+  if(!ok)btn.classList.add('bad');}
+  if(ok){WQ.right++;sfx.good();w.cs.forEach(hit);const rc=(btn||$('#bbox')).getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();w.cs.forEach(miss)}
   if(S.voice)speakText(w.sen.replace('{}',w.r));
   document.querySelectorAll('.dot')[WQ.i]?.classList.add(q.res);
   $('#qscore').textContent=`맞힌 문제 ${WQ.right}`;
@@ -1399,6 +1447,101 @@ function endWord(){
   const n=WQ.qs.length,r=WQ.right,need=Math.ceil(n*.7),pass=r>=need;
   if(pass)award();
   showOv(pass?'한자어 박사!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newWord,pass);
+}
+
+/* ---------- 시험 문제 (어문회 유형: 필순 · 반의어 · 성어 빈칸) ---------- */
+const ANTI='上下 左右 前後 父母 南北 東西 出入 春秋 夏冬 大小 內外 男女 兄弟 天地 長短 強弱 生死 老少 問答 手足 敎學 古今 遠近 多少 晝夜 心身 祖孫 水火 日月 先後 苦樂 朝夕 言行 分合'.split(' ').map(p=>[...p].map(x=>CH[x])).filter(p=>p.every(Boolean));
+const FOUR=(()=>{const out=[],seen=new Set();
+  String(window.IDIOM_RAW||'').trim().split('\n').forEach(l=>{const f=l.split('|');if(f[11]==='a')out.push({h:f[0],r:f[1],m:f[4]})});
+  WORDS.filter(w=>w.h.length===4).forEach(w=>out.push({h:w.h,r:w.r,m:w.m}));
+  return out.filter(x=>!seen.has(x.h)&&seen.add(x.h)&&[...x.h].every(c=>CH[c])).map(x=>({...x,cs:[...x.h].map(c=>CH[c]),lv:Math.max(...[...x.h].map(c=>LVI(CH[c].lv)))}));
+})();
+let EX=null;
+const josaWa=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171&&c%28?'과':'와'};
+const okStroke=c=>window.STROKES&&window.STROKES[c.h]&&window.STROKES[c.h].strokes.length===c.tot;
+function strokeSvg(c,upto,red,size,strip=false){
+  const st=window.STROKES[c.h].strokes;
+  return `<svg viewBox="0 0 1024 1024" width="${size}" height="${size}" aria-hidden="true"><g transform="translate(0,900) scale(1,-1)">`+
+    st.map((d,i)=>i>=upto?'':`<path d="${d}" fill="${i===red?'var(--seal)':strip?'var(--ink)':'#C9D3E3'}"/>`).join('')+`</g></svg>`;
+}
+function examPick(n,arr){return shuffle(arr).slice(0,n)}
+function newExam(){
+  $('#stage').replaceChildren(el('div',{class:'empty'},'시험 문제를 준비하는 중…'));
+  loadHW().then(()=>{if(S.mode!=='exam')return;makeExam()},()=>{hwReady=null;makeExam()});
+}
+function makeExam(){
+  const top=Math.max(...S.levels.map(LVI)),sel=new Set(S.levels);
+  const chars=(S.review?wrongList():ALL.filter(c=>LVI(c.lv)<=top)),mine=chars.filter(c=>S.review||sel.has(c.lv));
+  const strokeC=(mine.length?mine:chars).filter(c=>window.STROKES&&okStroke(c)&&c.tot>=3);
+  const anti=ANTI.filter(p=>p.every(c=>LVI(c.lv)<=top));
+  const four=FOUR.filter(f=>f.lv<=top);
+  const qs=[];
+  const nA=Math.min(3,anti.length),nF=Math.min(3,four.length),nS=Math.min(10-nA-nF,strokeC.length);
+  examPick(nS,strokeC).forEach(c=>{const n=c.tot,k=1+(Math.random()*(n-1)|0)+(n>3?0:0);const k2=Math.min(n-1,Math.max(1,k));
+    const near=shuffle([...Array(n).keys()].map(x=>x+1).filter(x=>x!==k2+1)).sort((a,b)=>Math.abs(a-k2-1)-Math.abs(b-k2-1)).slice(0,3);
+    qs.push({t:'stroke',c,k:k2,ans:String(k2+1),opts:shuffle([String(k2+1),...near.map(String)])})});
+  const pool2=chars.length>=8?chars:ALL;
+  examPick(nA,anti).forEach(p=>{const flip=Math.random()<.5,a=flip?p[1]:p[0],b=flip?p[0]:p[1];
+    const other=ANTI.flatMap(x=>x).filter(x=>x.h!==a.h&&x.h!==b.h&&LVI(x.lv)<=top);
+    const ds=examPick(3,[...new Set([...examPick(2,other),...examPick(3,pool2)].filter(x=>x.h!==a.h&&x.h!==b.h).map(x=>x.h))]);
+    qs.push({t:'anti',a,b,ans:b.h,opts:shuffle([b.h,...ds.slice(0,3)])})});
+  examPick(nF,four).forEach(f=>{const i=Math.random()*4|0,c=f.cs[i];
+    const ds=examPick(3,[...new Set(pool2.filter(x=>x.h!==c.h&&!f.h.includes(x.h)).map(x=>x.h))]);
+    qs.push({t:'four',f,i,c,ans:c.h,opts:shuffle([c.h,...ds])})});
+  if(!qs.length){$('#stage').replaceChildren(el('div',{class:'empty'},'고른 급수로 만들 수 있는 시험 문제가 없어요.'));return}
+  EX={qs:shuffle(qs),i:0,right:0};drawExam();
+}
+function drawExam(){
+  const q=EX.qs[EX.i];
+  const dots=el('div',{class:'dots','aria-label':`${EX.qs.length}문제 중 ${EX.i+1}번째`},...EX.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===EX.i?' cur':'')})));
+  let prompt,lab=o=>o;
+  if(q.t==='stroke'){
+    const box=el('div',{class:'xsv'});box.innerHTML=strokeSvg(q.c,q.c.tot,q.k,200);
+    prompt=el('div',{class:'qp xqp',style:cvars(q.c)},el('span',{class:'tag wtag'},'필순'),box,el('p',{class:'ask'},`빨간 획은 몇 번째로 쓸까요? (모두 ${q.c.tot}획)`),el('div',{class:'muted'},say(q.c)));
+    lab=o=>`${o}번째`;
+  }else if(q.t==='anti'){
+    prompt=el('div',{class:'qp xqp',style:cvars(q.a)},el('span',{class:'tag wtag'},'반대 뜻'),el('div',{class:'xpair'},el('span',{class:'xh'},q.a.h),el('span',{class:'xarr'},'↔'),el('span',{class:'xh xq'},'?')),
+      el('div',{class:'muted'},say(q.a)),el('p',{class:'ask'},`'${q.a.hun}'${josaWa(q.a.hun)} 뜻이 반대인 한자는?`));
+  }else{
+    prompt=el('div',{class:'qp xqp',style:cvars(q.c)},el('span',{class:'tag wtag'},'성어 완성'),el('div',{class:'xfour'},...q.f.cs.map((c,i)=>el('span',{class:'xh'+(i===q.i?' xq':'')},i===q.i?'?':c.h))),
+      el('div',{class:'muted'},`뜻: ${q.f.m}`),el('p',{class:'ask'},'빈칸에 들어갈 한자는?'));
+  }
+  const opts=el('div',{class:'opts4 xopts'+(q.t==='stroke'?' num':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerExam(o,e.currentTarget)},el('span',{class:q.t==='stroke'?'wo':'wo h'},lab(o)))));
+  $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
+}
+function answerExam(o,btn){
+  const q=EX.qs[EX.i];if(q.res)return;
+  const ok=o===q.ans;q.res=ok?'r':'w';
+  [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans)b.classList.add('good')});
+  if(!ok)btn.classList.add('bad');
+  const cs=q.t==='stroke'?[q.c]:q.t==='anti'?[q.a,q.b]:[q.c];
+  if(ok){EX.right++;sfx.good();cs.forEach(hit);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();cs.forEach(miss)}
+  document.querySelectorAll('.dot')[EX.i]?.classList.add(q.res);
+  $('#qscore').textContent=`맞힌 문제 ${EX.right}`;
+  const yay=ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ';
+  let info;
+  if(q.t==='stroke'){
+    const strip=el('div',{class:'xstrip'});strip.innerHTML=Array.from({length:q.c.tot},(_,i)=>`<span class="xstep${i===q.k?' on':''}">${strokeSvg(q.c,i+1,i,46,true)}<b>${i+1}</b></span>`).join('');
+    info=el('div',{},el('div',{style:'font-size:20px'},`${yay}${q.ans}번째 획`),el('div',{class:'muted',style:'font-size:15px'},'쓰는 순서를 따라가 봐요'),strip);
+    if(S.voice)speakText(say(q.c));
+  }else if(q.t==='anti'){
+    info=el('div',{},el('div',{style:'font-size:20px'},`${yay}${q.b.h} (${say(q.b)})`),el('div',{class:'wchips'},...[q.a,q.b].map(c=>el('span',{class:'wchip',style:cvars(c)},el('b',{},c.h),say(c)))));
+    if(S.voice)speakText(`${say(q.a)}, 반대는 ${say(q.b)}`);
+  }else{
+    info=el('div',{},el('div',{style:'font-size:20px'},`${yay}${q.c.h} (${say(q.c)})`),el('div',{class:'muted',style:'font-size:16px'},`${q.f.h} ${q.f.r} · ${q.f.m}`));
+    const xq=$('.xfour .xq');if(xq){xq.textContent=q.c.h;xq.classList.add('done')}
+    if(S.voice)speakText(`${q.f.r}. ${q.f.m}`);
+  }
+  if(q.t==='anti'){const xq=$('.xpair .xq');if(xq){xq.textContent=q.b.h;xq.classList.add('done')}}
+  const last=EX.i===EX.qs.length-1;
+  $('#qfb').replaceChildren(el('div',{class:'fbcard xfb'},info),
+    el('button',{class:'btn primary big',onclick:()=>{if(last)endExam();else{EX.i++;drawExam()}}},last?'결과 보기':'다음 문제'));
+  $('#qfb .btn')?.focus({preventScroll:true});
+}
+function endExam(){
+  const n=EX.qs.length,r=EX.right,need=Math.ceil(n*.7),pass=r>=need;
+  if(pass)award();
+  showOv(pass?'시험 문제 통과!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newExam,pass);
 }
 
 /* ---------- 쓰기 ---------- */

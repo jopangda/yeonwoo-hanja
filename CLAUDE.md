@@ -1,0 +1,21 @@
+# 연우 한자 카드놀이
+
+빌드 없는 정적 웹앱. `index.html`(놀이 전체), `exam.js`(급수시험 연습), `idioms.js`(성어, 지금은 탭을 숨김).
+
+## 고치면 두 곳에 모두 반영하기 (사용자 요청)
+
+1. **GitHub Pages**: https://jopangda.github.io/yeonwoo-hanja/ . main에 올리면 자동 배포됨. 배포가 끝났는지 확인할 것.
+2. **claude.ai 아티팩트**: slug `b50c0fb4-e9bf-4d59-a7ca-a5b4980ef95a` ("연우 한자 카드놀이")
+   - `sh claude-ai/build.sh <임시 폴더>`로 만든 파일을 `publish_files`(patch)로 같은 slug에 올림. 새로 만들지 않음.
+   - 새 파일을 추가하면 `claude-ai/build.sh`의 복사 목록에도 넣을 것.
+   - 선언된 기능: mcp(Google Calendar, Google Sheets), tts, sample(images).
+
+## 두 버전의 차이
+
+claude.ai에서는 외부 주소로 요청할 수 없어 `claude-ai/host.js`의 `HJ_HOST`가 대신함. 공용 코드에서는 `window.HJ_HOST`가 있는지로 구분.
+
+- 글씨 읽기: Pages는 구글 손글씨 인식(inputtools.google.com), claude.ai는 Claude
+- 기록: Pages는 `config.js`의 앱스 스크립트로 자동 저장, claude.ai는 버튼을 눌러 커넥터로 저장
+- `config.js`는 claude.ai 버전에 넣지 않음
+
+localStorage의 `hj-` 키에 연우의 도장·진도·풀던 시험지가 있으니 이름이나 꼴을 바꿀 때는 옛 값도 읽히게 할 것.

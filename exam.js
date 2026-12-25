@@ -1,106 +1,74 @@
-/* 급수 시험: 종이 시험지를 화면에서 풀기. 새 회차는 EXAMS에 같은 꼴로 하나 더 넣으면 됨.
-   ch = 연습할 글자, q = 문제([ ] 안이 묻는 부분), o = 보기, a = 정답(o에서 몇 번째, 1부터), ok = 쓰기 정답(첫 번째가 대표 정답) */
+/* 급수 시험: 종이 시험지를 그대로 옮긴 화면에 펜으로 답을 쓰고, 다 내면 글씨를 읽어 채점함.
+   새 회차는 EXAMS에 같은 꼴로 하나 더 넣으면 됨.
+   q 문제(| 는 시험지의 줄바꿈, 끝의 | 는 괄호가 다음 줄에 있음) · o 보기 · a 정답 번호 · ok 쓰기 정답(첫 번째가 대표) · ch 연습할 글자 */
 const EXAMS=[{
-  id:'e125-8',name:'제125회 한자실력급수 8급',min:60,pass:35,
+  id:'e125-8',code:'E125-260822A',no:125,lv:'8급',name:'제125회 한자실력급수 8급',min:60,pass:35,
   parts:[
-    {type:'pick',ask:'뜻에 맞는 한자를 찾아요',big:true,qs:[
-      {ch:'水',q:'[물]',o:'木白九水',a:4},{ch:'山',q:'[메]',o:'女山六母',a:2},{ch:'門',q:'[문]',o:'門四中七',a:1},
-      {ch:'子',q:'[아들]',o:'三十子小',a:3},{ch:'下',q:'[아래]',o:'土火八下',a:4},{ch:'月',q:'[달]',o:'二月五王',a:2},
-      {ch:'父',q:'[아버지]',o:'父上人木',a:1},{ch:'日',q:'[날]',o:'王三日九',a:3},{ch:'一',q:'[하나]',o:'四白八一',a:4},
-      {ch:'口',q:'[입]',o:'月口十白',a:2}]},
-    {type:'pick',ask:'빨간 한자를 바르게 읽은 것을 찾아요',hide:true,qs:[
-      {ch:'人',q:'강아지는 냄새로 주[人]을 알아봅니다.',o:'인식방한',a:1},
-      {ch:'五',q:'우리 집은 이 아파트의 [五]층에 있습니다.',o:'일팔칠오',a:4},
-      {ch:'八',q:'할머니께서는 내년에 [八]십 세가 되십니다.',o:'삼팔오사',a:2},
-      {ch:'木',q:'이번 주 [木]요일에 옆 반과 야구 시합을 합니다.',o:'목월화토',a:1},
-      {ch:'七',q:'많은 나라에서 [七]은 행운의 숫자입니다.',o:'사육칠팔',a:3},
-      {ch:'九',q:'[九]번 탁자에서 설렁탕을 주문했다.',o:'나라삼구',a:4},
-      {ch:'女',q:'누나는 남[女] 공학 중학교에 다니고 있습니다.',o:'녀인대군',a:1},
-      {ch:'中',q:'공[中]에서 줄타기를 하는 광대를 보았습니다.',o:'자중선기',a:2},
-      {ch:'二',q:'반 대항 달리기에서 [二]등을 하였습니다.',o:'칠백이일',a:3},
-      {ch:'六',q:'나는 1학년 [六]반입니다.',o:'이오구육',a:4}]},
-    {type:'pick',ask:'빨간 글자의 뜻을 가진 한자를 보기에서 찾아요',o:'五中六八人七二九女木',qs:[
-      {ch:'九',q:'우리는 [아홉]시에 만나기로 약속을 했습니다.',a:8},
-      {ch:'女',q:'단군신화에서 곰이 동굴에서 마늘과 쑥을 먹으며 100일을 기다려서 인간 [여자]인 웅녀로 변신했다고 합니다.',a:9},
-      {ch:'六',q:'방울토마토 [여섯] 개를 접시에 올려놓았습니다.',a:3},
-      {ch:'木',q:'시원한 [나무] 그늘 아래에서 책을 읽었습니다.',a:10},
-      {ch:'五',q:'탁자 위에는 장미 [다섯] 송이가 놓여 있었습니다.',a:1},
-      {ch:'二',q:'형은 저보다 나이가 [두] 살 더 많습니다.',a:7},
-      {ch:'人',q:'여러 [사람]의 의견을 모아 계획을 세워 봅시다.',a:5},
-      {ch:'中',q:'길 [가운데]에 차가 서 있었습니다.',a:2},
-      {ch:'七',q:'[일곱] 빛깔의 무지개가 매우 아름답습니다.',a:6},
-      {ch:'八',q:'[여덟]시가 되어서야 아버지께서 집에 돌아오셨습니다.',a:4}]},
-    {type:'write',ask:'한자의 뜻과 소리를 한글로 써요',eg:'一 → 한 일',big:true,qs:[
-      {ch:'母',q:'[母]',ok:['어머니 모','어미 모']},{ch:'火',q:'[火]',ok:['불 화']},{ch:'白',q:'[白]',ok:['흰 백']},
-      {ch:'小',q:'[小]',ok:['작을 소']},{ch:'三',q:'[三]',ok:['석 삼']},{ch:'上',q:'[上]',ok:['위 상','윗 상']},
-      {ch:'四',q:'[四]',ok:['넉 사']},{ch:'十',q:'[十]',ok:['열 십']},{ch:'土',q:'[土]',ok:['흙 토']},{ch:'王',q:'[王]',ok:['임금 왕']}]},
-    {type:'write',ask:'한자어의 소리를 한글로 써요',eg:'一日 → 일일',big:true,qs:[
-      {q:'[水門]',ok:['수문']},{q:'[下山]',ok:['하산']},{q:'[父子]',ok:['부자']},{q:'[日月]',ok:['일월']}]},
-    {type:'pick',ask:'빨간 한자어를 읽은 소리를 보기에서 찾아요',hide:true,o:['생활','식물','내용','공부','주의','학교'],qs:[
-      {q:'풀이나 꽃 등을 [植物]이라고 합니다.',a:2},{q:'방학 중에도 규칙적인 [生活]을 해야 합니다.',a:1},
-      {q:'바른 자세로 앉아서 [工夫]를 했습니다.',a:4},{q:'책을 읽고 [內容]을 정리해 보았습니다.',a:3},
-      {q:'물놀이를 할 때는 항상 [注意]해야 합니다.',a:5},{q:'[學校]에서 돌아오자마자 숙제를 하였습니다.',a:6}]}
+    {type:'pick',form:'word',ask:'※ [　　] 안의 뜻에 맞는 한자를 찾|아 번호를 쓰세요.',qs:[
+      {ch:'水',q:'물',o:'木白九水',a:4},{ch:'山',q:'메',o:'女山六母',a:2},{ch:'門',q:'문',o:'門四中七',a:1},
+      {ch:'子',q:'아들',o:'三十子小',a:3},{ch:'下',q:'아래',o:'土火八下',a:4},{ch:'月',q:'달',o:'二月五王',a:2},
+      {ch:'父',q:'아버지',o:'父上人木',a:1},{ch:'日',q:'날',o:'王三日九',a:3},{ch:'一',q:'하나',o:'四白八一',a:4},
+      {ch:'口',q:'입',o:'月口十白',a:2}]},
+    {type:'pick',form:'read',ask:'※ [　　]안의 한자어를 바르게 읽은|것을 찾아 번호를 쓰세요.',qs:[
+      {ch:'人',q:'강아지는 냄새로 주[ 人 ]을 알아|봅니다.',o:'인식방한',a:1},
+      {ch:'五',q:'우리 집은 이 아파트의 [ 五 ]층에|있습니다.',o:'일팔칠오',a:4},
+      {ch:'八',q:'할머니께서는 내년에 [ 八 ]십 세|가 되십니다.',o:'삼팔오사',a:2},
+      {ch:'木',q:'이번 주 [ 木 ]요일에 옆 반과 야|구 시합을 합니다.',o:'목월화토',a:1},
+      {ch:'七',q:'많은 나라에서 [ 七 ]은 행운의 숫|자입니다.',o:'사육칠팔',a:3},
+      {ch:'九',q:'[ 九 ] 번 탁자에서 설렁탕을 주문|했다.',o:'나라삼구',a:4},
+      {ch:'女',q:'누나는 남[ 女 ] 공학 중학교에 다|니고 있습니다.',o:'녀인대군',a:1},
+      {ch:'中',q:'공[ 中 ]에서 줄타기를 하는 광대|를 보았습니다.',o:'자중선기',a:2},
+      {ch:'二',q:'반 대항 달리기에서 [ 二 ]등을 하|였습니다.',o:'칠백이일',a:3},
+      {ch:'六',q:'나는 1학년 [ 六 ]반입니다.',o:'이오구육',a:4}]},
+    {type:'pick',form:'find',ask:'※ [　　　] 안의 뜻을 가진 한자를|〈보기〉에서 찾아 번호를 쓰세요.',o:'五中六八人七二九女木',qs:[
+      {ch:'九',q:'우리는 [아홉]시에 만나기로 약속|을 했습니다.|',a:8},
+      {ch:'女',q:'단군신화에서 곰이 동굴에서 마늘|과 쑥을 먹으며 100일을 기다려|서 인간 [여자]인 웅녀로 변신했|다고 합니다.',a:9},
+      {ch:'六',q:'방울토마토 [여섯] 개를 접시에|올려놓았습니다.',a:3},
+      {ch:'木',q:'시원한 [나무] 그늘 아래에서 책|을 읽었습니다.',a:10},
+      {ch:'五',q:'탁자 위에는 장미 [다섯] 송이가|놓여 있었습니다.|',a:1},
+      {ch:'二',q:'형은 저보다 나이가 [두] 살 더|많습니다.',a:7},
+      {ch:'人',q:'여러 [사람]의 의견을 모아 계획|을 세워 봅시다.',a:5},
+      {ch:'中',q:'길 [가운데]에 차가 서 있었습니|다.',a:2},
+      {ch:'七',q:'[일곱] 빛깔의 무지개가 매우 아|름답습니다.',a:6},
+      {ch:'八',q:'[여덟]시가 되어서야 아버지께서|집에 돌아오셨습니다.',a:4}]},
+    {type:'write',form:'char',ask:'※ 한자의 훈(뜻)과 음(소리)을 〈보기〉와|같이 한글로 쓰세요.',eg:'一　( 한　일 )',qs:[
+      {ch:'母',ok:['어머니 모','어미 모']},{ch:'火',ok:['불 화']},{ch:'白',ok:['흰 백']},{ch:'小',ok:['작을 소']},{ch:'三',ok:['석 삼']},
+      {ch:'上',ok:['위 상','윗 상']},{ch:'四',ok:['넉 사']},{ch:'十',ok:['열 십']},{ch:'土',ok:['흙 토']},{ch:'王',ok:['임금 왕']}]},
+    {type:'write',form:'char',ask:'※ 한자어의 독음(소리)을 〈보기〉와 같이|한글로 쓰세요.',eg:'一日 (　　일일　　)',qs:[
+      {q:'水門',ok:['수문']},{q:'下山',ok:['하산']},{q:'父子',ok:['부자']},{q:'日月',ok:['일월']}]},
+    {type:'write',form:'find',ask:'※ [　　　] 안의 한자어의 독음(소리)을|〈보기〉에서 찾아 쓰세요.',o:['생활','식물','내용','공부','주의','학교'],qs:[
+      {q:'풀이나 꽃 등을 [植物]이라고 합|니다.',ok:['식물']},{q:'방학 중에도 규칙적인 [生活]을|해야 합니다.',ok:['생활']},
+      {q:'바른 자세로 앉아서 [工夫]를 했|습니다.',ok:['공부']},{q:'책을 읽고 [內容]을 정리해 보았|습니다.',ok:['내용']},
+      {q:'물놀이를 할 때는 항상 [注意]해|야 합니다.',ok:['주의']},{q:'[學校]에서 돌아오자마자 숙제를|하였습니다.',ok:['학교']}]}
   ]}];
-EXAMS.forEach(x=>{x.qs=x.parts.flatMap(p=>p.qs.map(q=>({...q,p,type:p.type,o:p.type==='pick'?[...(q.o||p.o)]:null})))});
+EXAMS.forEach(x=>{let n=0;x.parts.forEach(p=>p.qs.forEach(q=>{q.n=n++;q.p=p;q.type=p.type;if(p.type==='pick')q.o=[...(q.o||p.o)]}));x.qs=x.parts.flatMap(p=>p.qs)});
 
-/* X = 풀고 있는 시험. 답은 바로 저장되어 앱을 껐다 켜도 이어서 풀 수 있음
-   step: run 푸는 중 · mark 손글씨 채점 · done 결과 */
-let X=null,exTick=null,exPen=false;
+/* X = 풀고 있는 시험지. 획을 그을 때마다 저장되어 앱을 껐다 켜도 그대로 남음
+   ink[쪽] = 획 목록(쪽 가로 폭을 1로 놓은 좌표) · read[문제] = 읽은 글자 · mark[문제] = true/false/null(못 읽음)
+   step: run 푸는 중 · mark 채점 중 · done 결과 */
+let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false;
+const EXV=2;
 const exE=()=>EXAMS.find(e=>e.id===X.id);
-const exQ=n=>exE().qs[n];
 const exSave=()=>save('hj-exam',X);
-const exHan=t=>/[\u4e00-\u9fff\uf900-\ufaff]/.test(t);
 const exBtn=(cls,on,...t)=>el('button',{class:'btn '+cls,onclick:on},...t);
-function exDid(n){const a=X.ans[n];return Array.isArray(a)?a.length>0:a!=null}
-function exText(n){const q=exQ(n),a=X.ans[n];return !exDid(n)?'안 썼어요':q.type==='pick'?q.o[a]:X.how==='tile'?a.map(i=>X.tiles[n][i]).join(''):null}
-const exKey=n=>{const q=exQ(n);return q.type==='pick'?q.o[q.a-1]:q.ok[0]};
-function exRight(n){
-  const q=exQ(n);if(!exDid(n))return false;
-  if(q.type==='pick')return X.ans[n]===q.a-1;
-  if(X.how==='tile')return q.ok.some(k=>k.replace(/ /g,'')===exText(n));
-  return X.marks[n]===true;
-}
-function exTiles(q){
-  const need=[...new Set(q.ok.join('').replace(/ /g,''))];
-  const more=shuffle([...'강풀손별눈길밥꽃우구나무달해']).filter(t=>!need.includes(t));
-  return shuffle(need.concat(more.slice(0,Math.max(3,8-need.length))));
-}
-function exNew(id,how,only){
-  const e=EXAMS.find(x=>x.id===id);
-  X={id,how,only:!!only,list:only||e.qs.map((_,i)=>i),i:0,ans:{},marks:{},tiles:{},used:0,step:'run',logged:false};
-  if(how==='tile')X.list.forEach(n=>{if(e.qs[n].type==='write')X.tiles[n]=exTiles(e.qs[n])});
-  exSave();exDraw();
-}
+const exRight=()=>exE().qs.filter(q=>X.mark[q.n]===true).length;
+const exScore=()=>Math.round(exRight()/exE().qs.length*100);
+const exClock=()=>{const s=Math.max(0,exE().min*60-X.used);return `${s/60|0}:${String(s%60).padStart(2,'0')}`};
+const exAns=q=>q.type==='pick'?String(q.a):q.ok[0];
+const circ=i=>String.fromCharCode(0x2460+i);
 
 function newExam(){
-  if(!X){X=load('hj-exam',null);if(X&&!EXAMS.some(e=>e.id===X.id))X=null}
+  if(!X){X=load('hj-exam',null);if(X&&(X.v!==EXV||!EXAMS.some(e=>e.id===X.id)))X=null}
   clearInterval(exTick);
   exTick=setInterval(()=>{
     if(S.mode!=='exam'){clearInterval(exTick);return}
-    if(!X||X.step!=='run'||document.hidden||!$('#exTime')||$('#ov').classList.contains('show'))return;
+    const t=$('#exTime');
+    if(!X||X.step!=='run'||document.hidden||!t||$('#ov').classList.contains('show'))return;
     X.used++;if(X.used%10===0)exSave();
-    $('#exTime').textContent=exClock();
-    if(!X.only&&X.used===exE().min*60)note('60분이 다 됐어요. 지금 푼 데까지 내도 되고, 마저 풀어도 돼요.');
+    t.textContent=exClock();
+    if(X.used===exE().min*60)exAsk('시험 시간이 끝났어요','시험지를 낼까요?','제출하기',exGrade);
   },1000);
   exHome();
-}
-function exClock(){const s=X.only?X.used:Math.max(0,exE().min*60-X.used);return (X.only?'':'남은 시간 ')+`${s/60|0}:${String(s%60).padStart(2,'0')}`}
-
-/* ---------- 시작 화면 ---------- */
-let exHow='pen';
-function exHome(){
-  const log=load('hj-exam-log',[]),e=EXAMS[EXAMS.length-1],on=X&&X.step!=='done';
-  const how=(k,t,d)=>el('button',{class:'exhow','aria-pressed':String(exHow===k),onclick:()=>{exHow=k;exHome()}},el('b',{},t),el('span',{},d));
-  const go=()=>exNew(e.id,exHow);
-  $('#stage').replaceChildren(el('div',{class:'exhome'},
-    el('div',{class:'expaper'},el('h2',{},e.name),el('p',{},`${e.qs.length}문제 · ${e.min}분 · ${e.pass}문제 이상 맞히면 합격 도장`),
-      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-5).map(l=>`${l.date.slice(5).replace('-','/')} ${l.score}점`).join(' · ')):null),
-    on?el('div',{class:'exresume'},el('span',{},X.step==='mark'?'채점만 하면 끝나요!':`풀던 시험이 있어요 (${X.list.filter(exDid).length} / ${X.list.length}문제)`),exBtn('primary big',exDraw,X.step==='mark'?'채점하기':'이어서 풀기')):null,
-    el('p',{class:'exlab'},'31~44번 한글 쓰기는 어떻게 할까요?'),
-    el('div',{class:'exhows'},how('pen','✏️ 손으로 쓰기','진짜 시험처럼 써요. 끝나고 어른이 채점해요.'),how('tile','🧱 글자 고르기','글자 조각을 눌러요. 자동으로 채점해요.')),
-    el('div',{class:'row center'},
-      exBtn((on?'':'primary ')+'big',()=>on?exAsk('처음부터 새로 풀까요?','풀던 답은 지워져요.','새로 풀기',go):go(),on?'처음부터 새로 풀기':'시험 시작'),
-      X&&X.step==='done'?exBtn('big',exDraw,'지난 결과 보기'):null)));
 }
 function exAsk(title,sub,yes,fn){
   const ov=$('#ov');
@@ -108,130 +76,201 @@ function exAsk(title,sub,yes,fn){
     el('div',{class:'row center',style:'margin-top:12px'},exBtn('big',hideOv,'아니요'),exBtn('primary big',()=>{hideOv();fn()},yes))));
   ov.classList.add('show');
 }
-function exDraw(){if(X.step==='run')exRun();else if(X.step==='mark')exMark();else exDone();$('#stage').scrollTop=0}
+function exHome(){
+  const log=load('hj-exam-log',[]),e=EXAMS[EXAMS.length-1],on=X&&X.step!=='done';
+  const go=()=>{X={v:EXV,id:e.id,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exSave();exPaper()};
+  $('#stage').className='ex';
+  $('#stage').replaceChildren(el('div',{class:'exhome'},
+    el('div',{class:'expaper'},el('h2',{},e.name),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
+      el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요. 손가락으로는 시험지를 위아래로 넘겨요.'),
+      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-5).map(l=>`${l.date.slice(5).replace('-','/')} ${l.score}점`).join(' · ')):null),
+    on?exBtn('primary big',exPaper,X.step==='mark'?'채점 이어서 하기':'풀던 시험지 이어서 풀기'):null,
+    exBtn((on?'':'primary ')+'big',()=>on?exAsk('새 시험지로 풀까요?','쓰던 답은 지워져요.','새 시험지',go):go(),on||X?'새 시험지로 풀기':'시험 시작'),
+    X&&X.step==='done'?exBtn('big',exPaper,'채점한 시험지 보기'):null));
+}
 
-/* ---------- 문제 풀기 ---------- */
-function exSentence(q){return q.q.split(/(\[[^\]]+\])/).filter(Boolean).map(t=>t[0]==='['?el('b',{class:exHan(t)?'han':''},t.slice(1,-1)):t)}
-/* 읽어주면 답이 되는 한자 자리는 '땡땡'으로 읽음 */
-function exSay(q){speakText(q.type==='write'?q.p.ask:q.p.ask+'. '+q.q.replace(/\[([^\]]+)\]/g,(_,t)=>q.p.hide?' 땡땡, ':t))}
-function exRun(){
-  const n=X.list[X.i],q=exQ(n),last=X.i===X.list.length-1;
-  const go=d=>{X.i+=d;exSave();exDraw()};
-  const left=el('div',{class:'exq'},
-    el('div',{class:'exask'},el('span',{class:'exno'},String(n+1)),el('span',{},q.p.ask)),
-    el('div',{class:'extext'+(q.p.big?' big':'')},el('p',{},...exSentence(q))),
-    q.p.eg?el('p',{class:'muted',style:'margin:0;text-align:center'},'보기: '+q.p.eg):null,
-    el('div',{class:'row center'},exBtn('sm',()=>exSay(q),'🔊 문제 듣기')));
-  const right=q.type==='pick'?exPick(n,q):X.how==='tile'?exTile(n):exPad(n);
-  $('#stage').replaceChildren(
-    el('div',{class:'bar'},exBtn('sm',exMap,`문제 목록 ${X.list.filter(exDid).length} / ${X.list.length}`),el('span',{class:'muted',id:'exTime'},exClock()),exBtn('sm',()=>{exSave();exHome()},'잠깐 쉬기')),
-    el('div',{class:'exbar'},el('i',{style:`width:${(X.i+1)/X.list.length*100}%`})),
-    el('div',{class:'exbody'},left,right),
-    el('div',{class:'exnav'},X.i?exBtn('big',()=>go(-1),'◀ 이전'):el('span'),el('span',{class:'count'},`${X.i+1} / ${X.list.length}`),exBtn('primary big',()=>last?exSubmit():go(1),last?'다 풀었어요':'다음 ▶')));
-  const cv=$('#stage canvas');if(cv)exInk(cv,n,true);
+/* ---------- 시험지 ---------- */
+const exLines=(t,end)=>{const a=t.split('|');return a.map((s,i)=>el('div',{class:'ln'+(i<a.length-1&&!(i===a.length-2&&!a[i+1])?' j':'')},el('span',{},...exMarkup(s)),i===a.length-1?end:null))};
+const exMarkup=s=>s.split(/(\[[^\]　]+\])/).filter(Boolean).map(t=>t[0]==='['&&!/[\u4e00-\u9fff\uf900-\ufaff]/.test(t)?['[',el('b',{},t.slice(1,-1)),']']:t).flat();
+const exBlank=(q,cls='')=>el('span',{class:'bl '+cls,'data-n':q.n},'(',el('i'),')');
+function exQEl(q){
+  const f=q.p.form,no=el('span',{class:'no'},`${q.n+1}.`);
+  const opts=()=>el('div',{class:'ln op'},el('span',{},...q.o.map((t,i)=>el('span',{},circ(i)+' '+t))),exBlank(q));
+  return el('div',{class:'q '+f,'data-q':q.n},no,
+    f==='word'?[el('div',{class:'ln'},el('span',{},'[ ',el('b',{},q.q),' ]')),opts()]
+    :f==='read'?[...exLines(q.q,null),opts()]
+    :f==='char'?el('div',{class:'ln'},el('span',{class:'cj'},q.q||q.ch),exBlank(q,'wide'))
+    :exLines(q.q,exBlank(q)));
 }
-function exPick(n,q){
-  const box=el('div',{class:'exopts n'+q.o.length});
-  const paint=()=>[...box.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(X.ans[n]===i)));
-  box.append(...q.o.map((t,i)=>el('button',{class:'exopt',onclick:()=>{X.ans[n]=i;exSave();sfx.flip();paint();exCount()}},el('small',{},String(i+1)),el('span',{class:exHan(t)?'han':''},t))));
-  paint();return box;
+const exAskEl=p=>el('div',{class:'ask1'},...exLines(p.ask,null));
+const exBogi=(...k)=>el('div',{class:'bogi'},el('b',{},'〈보기〉'),el('div',{},...k));
+function exPages(e){
+  const [a,b,c,d,f,g]=e.parts,Q=p=>p.qs.map(exQEl);
+  const foot=i=>el('div',{class:'pf'},el('span'),el('span',{},`한자실력 ${e.lv} (${i})/(3)쪽`),el('span',{},'(사)한자교육진흥회 · 한자실력평가원'));
+  const cells=(n,dash=[])=>el('div',{class:'cells'},...Array.from({length:n},(_,i)=>el('i',{class:dash.includes(i)?'g':''},dash.includes(i)?'-':'')));
+  const birth=el('div',{class:'cells'},...['','','년','','','월','','','일'].map((t,i)=>el('i',{class:t?'g':''},t)));
+  const notes=['<u>문제지의 급수</u>가 맞는지 확인하세요.','<u>수험번호, 생년월일, 성명(이름)</u>을 정확하게 쓰세요.','감독 선생님의 <u>설명을 듣고 문제를 푸세요</u>.','정답을 <u>바르고 보기 좋게 쓰세요</u>.','필기구는 연필 또는 볼펜을 사용합니다.','답을 고칠 때는 <u>지우개로 지우고 다시 쓰거나</u>,<br><u>두 줄로 긋고 그 옆에 다시 쓰세요</u>.','마지막 문제 <u>50번까지 꼭 확인</u>하세요.','궁금한 것이 있으면 조용히 손을 들어 감독 선생님을 찾으세요.'];
+  const ol=el('ol');ol.innerHTML=notes.map(t=>`<li>${t}</li>`).join('');
+  const T=(cls,t)=>el('div',{class:cls},t);
+  const cover=[el('div',{class:'ctop'},T('code',e.code),T('oval',e.lv[0])),
+    el('div',{class:'ttl'},el('p',{},`제 ${e.no} 회`),el('h2',{},'한자실력급수 자격시험'),el('p',{},'(문제지 겸 답안지)')),
+    el('div',{class:'info'},
+      el('div',{class:'t1'},T('g','급수'),T('w3',e.lv),T('g r2','문항수'),T('r2',String(e.qs.length)),T('g','객'),T('','30'),T('g','주'),T('','20'),T('g','시험시간'),T('w3',`${e.min}분`),T('g','감독위원'),T('w3 sign','(서명)')),
+      el('div',{class:'t2'},T('g','수험번호'),cells(14,[3,6,9]),T('g','생년월일'),birth,T('g','성명\n(이름)'),el('div',{class:'nm'},el('span'),el('div',{},T('g','(채점위원만 기록)\n점수'),el('div',{id:'exSc'}))))),
+    el('div',{class:'notes'},T('nt','수험생 유의 사항'),ol),
+    T('sub','■ 시험이 끝나면 감독위원에게 꼭 제출하세요 !'),
+    el('div',{class:'org'},T('','사단법인 한자교육진흥회'),T('','한국한자실력평가원'))];
+  const two=(l,r)=>el('div',{class:'cols'},el('div',{},...l),el('div',{},...r));
+  return [['cover',cover],
+    ['p1',[el('div',{class:'frame'},el('div',{class:'hd'},`제${e.no}회 한자실력급수 〔 `,el('b',{},e.lv),' 〕 문제지'),two([T('blue','객관식 (1~30번)'),exAskEl(a),...Q(a)],[exAskEl(b),...Q(b)])),foot(1)]],
+    ['p2',[el('div',{class:'frame'},two([exAskEl(c),exBogi(el('div',{class:'b5'},...[...c.o].map((t,i)=>el('span',{},circ(i)+t)))),...Q(c).slice(0,5)],[...Q(c).slice(5),el('div',{class:'next'},el('u',{},'뒷면'),'에 있는 문제도 ',el('u',{},'꼭'),' 풀어주세요',el('br'),'➜ ➜ ➜ ➜ ➜')])),foot(2)]],
+    ['p3',[el('div',{class:'frame'},two([T('blue','주관식 (31~50번)'),exAskEl(d),exBogi(d.eg),...Q(d),exAskEl(f),exBogi(f.eg),...Q(f)],[exAskEl(g),exBogi(el('div',{class:'b3'},...g.o.map(t=>el('span',{},t)))),...Q(g),el('div',{class:'bye'},'- 수고하셨습니다 -')])),foot(3)]]
+  ].map(([k,kids],i)=>el('section',{class:'pg '+k,'data-p':i},el('div',{class:'in'},...kids),el('canvas',{class:'ink','aria-label':'답을 쓰는 시험지'})));
 }
-function exCount(){const b=$('#stage .bar .btn');if(b)b.textContent=`문제 목록 ${X.list.filter(exDid).length} / ${X.list.length}`}
-function exTile(n){
-  const slot=el('div',{class:'exslot','aria-live':'polite'}),tiles=el('div',{class:'extiles'});
-  const paint=()=>{
-    const a=X.ans[n]||[];
-    slot.replaceChildren(a.length?a.map(i=>X.tiles[n][i]).join(' '):el('span',{class:'muted'},'글자를 차례대로 눌러요'));
-    [...tiles.children].forEach((b,i)=>b.disabled=a.includes(i));
-  };
-  const set=a=>{X.ans[n]=a;exSave();sfx.flip();paint();exCount()};
-  tiles.append(...X.tiles[n].map((t,i)=>el('button',{class:'exopt',onclick:()=>{const a=X.ans[n]||[];if(a.length<5)set([...a,i])}},t)));
-  paint();
-  return el('div',{class:'exwrite'},slot,tiles,el('div',{class:'row center'},exBtn('',()=>set((X.ans[n]||[]).slice(0,-1)),'하나 지우기'),exBtn('',()=>set([]),'모두 지우기')));
+function exPaper(){
+  const st=$('#stage'),run=X.step==='run';
+  st.className='ex sheet';
+  const tool=(k,t)=>el('button',{class:'btn sm','aria-pressed':String(exTool===k),onclick:e=>{exTool=k;[...e.currentTarget.parentElement.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)))}},t);
+  const pages=exPages(exE());
+  st.replaceChildren(el('div',{class:'exbar2',id:'exBar'},
+      exBtn('sm',()=>{exSave();exHome()},'나가기'),
+      run?el('div',{class:'seg'},tool('pen','연필'),tool('erase','지우개')):null,
+      run?el('button',{class:'btn sm fing','aria-pressed':String(exFinger),onclick:e=>{exFinger=!exFinger;document.querySelectorAll('#stage .ink').forEach(c=>c.style.touchAction=exFinger?'none':'');e.currentTarget.setAttribute('aria-pressed',String(exFinger));note(exFinger?'손가락으로도 써져요. 넘길 때는 두 손가락으로 밀어요.':'이제 펜으로만 써져요. 손가락으로는 시험지를 넘겨요.')}},'손가락 쓰기'):null,
+      el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>st.scrollTo({top:pages[i].offsetTop-$('#exBar').offsetHeight-6,behavior:'smooth'}),t))),
+      run?el('span',{class:'tm'},'남은 시간 ',el('b',{id:'exTime'},exClock())):el('span',{class:'tm',id:'exRes'}),
+      run?exBtn('sm primary',()=>exAsk('시험지를 제출할까요?',exEmpty()||'제출하면 답을 고칠 수 없어요.','제출하기',exGrade),'제출하기'):null),
+    ...pages);
+  st.scrollTop=0;
+  pages.forEach((p,i)=>exInk($('canvas',p),i));
+  if(!run)exMarks();
+  if(X.step==='mark'&&!exBusy)exGrade();
 }
-function exPad(n){
-  const redo=a=>{X.ans[n]=a;exSave();exInk($('#stage canvas'),n);exCount()};
-  return el('div',{class:'exwrite'},el('canvas',{class:'expad','aria-label':'한글을 쓰는 칸'}),
-    el('div',{class:'row center'},exBtn('',()=>redo((X.ans[n]||[]).slice(0,-1)),'한 획 지우기'),exBtn('',()=>redo([]),'모두 지우기')));
-}
-/* 획은 가로 폭을 1로 놓은 좌표로 저장해서 화면 크기가 바뀌어도 그대로 그려짐 */
-function exInk(cv,n,live){
-  if(!cv)return;
-  const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1,g=cv.getContext('2d');
+function exEmpty(){const z=exZones(),l=exE().qs.filter(q=>!z[q.n].length).map(q=>q.n+1);return l.length?`안 쓴 문제가 ${l.length}개 있어요: ${l.slice(0,15).join(', ')}${l.length>15?' …':''}번`:''}
+
+/* ---------- 펜 ---------- */
+function exInk(cv,p){
+  const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio||1),g=cv.getContext('2d');
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.lineCap=g.lineJoin='round';g.strokeStyle='#34406E';g.lineWidth=Math.max(2,w*.014);
-  const line=s=>{g.beginPath();g.moveTo(s[0]*w,s[1]*w);for(let i=2;i<s.length;i+=2)g.lineTo(s[i]*w,s[i+1]*w);if(s.length===2)g.lineTo(s[0]*w+.1,s[1]*w);g.stroke()};
-  (X.ans[n]||[]).forEach(line);
-  if(!live)return;
-  let cur=null,pid=null;
-  const pt=e=>{const b=cv.getBoundingClientRect(),f=v=>Math.round(v/w*1000)/1000;return [f(e.clientX-b.left-cv.clientLeft),f(e.clientY-b.top-cv.clientTop)]};
+  g.setTransform(r,0,0,r,0,0);g.lineCap=g.lineJoin='round';g.strokeStyle='#23283A';g.lineWidth=Math.max(1.6,w*.0026);
+  const seg=(s,from)=>{g.beginPath();g.moveTo(s[from]*w,s[from+1]*w);if(s.length===from+2)g.lineTo(s[from]*w+.1,s[from+1]*w);for(let i=from+2;i<s.length;i+=2)g.lineTo(s[i]*w,s[i+1]*w);g.stroke()};
+  const all=()=>{g.clearRect(0,0,w,h);(X.ink[p]||[]).forEach(s=>seg(s,0))};
+  all();
+  if(X.step!=='run'){cv.style.pointerEvents='none';return}
+  let cur=null,pid=null,rub=false,pan=null,penAt=0;
+  const f=v=>Math.round(v/w*1e4)/1e4,pt=e=>{const b=cv.getBoundingClientRect();return [f(e.clientX-b.left),f(e.clientY-b.top)]};
+  const wipe=([x,y])=>{const a=X.ink[p]||[],k=a.filter(s=>{for(let i=0;i<s.length;i+=2)if(Math.hypot(s[i]-x,s[i+1]-y)<.01)return false;return true});if(k.length<a.length){X.ink[p]=k;all()}};
+  const touches=new Map();
   cv.onpointerdown=e=>{
-    if(e.pointerType==='pen')exPen=true;else if(exPen&&e.pointerType==='touch')return; /* 펜을 쓰면 손바닥은 무시 */
-    if(cur&&e.pointerType!=='pen')return;
+    if(e.pointerType==='touch'){
+      if(!exFinger||performance.now()-penAt<800)return;
+      touches.set(e.pointerId,e.clientY);
+      if(touches.size>1){cur=null;pid=null;all();pan=true;return}
+    }else if(e.pointerType==='pen')penAt=performance.now();
+    if(e.pointerType==='mouse'&&e.button)return;
     e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    pid=e.pointerId;cur=pt(e);
-    if(!cur)return;exInk(cv,n);line(cur);
+    pid=e.pointerId;rub=exTool==='erase'||(e.buttons&34)>0; /* 펜 옆 버튼·펜 뒤 지우개 */
+    cur=pt(e);if(rub)wipe(cur);else seg(cur,0);
   };
   cv.onpointermove=e=>{
+    if(touches.has(e.pointerId)&&pan){$('#stage').scrollTop-=(e.clientY-touches.get(e.pointerId))/touches.size;touches.set(e.pointerId,e.clientY);return}
     if(!cur||e.pointerId!==pid)return;
-    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];
-    (ev.length?ev:[e]).forEach(v=>{const p=pt(v),k=cur.length;if(Math.hypot(p[0]-cur[k-2],p[1]-cur[k-1])>=.003)cur.push(...p)});
-    exInk(cv,n);line(cur);
+    if(e.pointerType==='pen')penAt=performance.now();
+    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],from=cur.length-2;
+    (ev.length?ev:[e]).forEach(v=>{const q=pt(v),k=cur.length;if(rub)wipe(q);else if(Math.hypot(q[0]-cur[k-2],q[1]-cur[k-1])>=.0008)cur.push(...q)});
+    if(!rub&&cur.length>from+2)seg(cur,from);
   };
-  cv.onpointerup=cv.onpointercancel=e=>{if(!cur||e.pointerId!==pid)return;(X.ans[n]=X.ans[n]||[]).push(cur);cur=null;exSave();exInk(cv,n);exCount()};
+  cv.onpointerup=cv.onpointercancel=e=>{
+    touches.delete(e.pointerId);if(!touches.size)pan=null;
+    if(!cur||e.pointerId!==pid)return;
+    if(!rub)(X.ink[p]=X.ink[p]||[]).push(cur);
+    cur=null;pid=null;exSave();
+  };
+  /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */
+  cv.style.touchAction=exFinger?'none':'';
+  if(cv.exTouch)cv.removeEventListener('touchstart',cv.exTouch); /* 화면 크기가 바뀌어 다시 불려도 하나만 걸리게 */
+  cv.addEventListener('touchstart',cv.exTouch=e=>{if(e.cancelable&&(exFinger||performance.now()-penAt<800||[...e.changedTouches].some(t=>t.touchType==='stylus')))e.preventDefault()},{passive:false});
 }
-function exMap(){
-  const ov=$('#ov');
-  ov.replaceChildren(el('div',{class:'ovbox exmapbox',role:'dialog','aria-modal':'true','aria-label':'문제 목록'},el('h2',{},'문제 목록'),el('p',{class:'muted'},'노란 번호는 푼 문제예요. 누르면 그 문제로 가요.'),
-    el('div',{class:'exmap'},...X.list.map((n,i)=>el('button',{class:(exDid(n)?'did':'')+(i===X.i?' cur':''),onclick:()=>{X.i=i;exSave();hideOv();exDraw()}},String(n+1)))),
-    el('div',{class:'row center'},exBtn('',hideOv,'닫기'),exBtn('primary',()=>{hideOv();exSubmit()},'시험지 내기'))));
-  ov.classList.add('show');
-}
-function exSubmit(){
-  const none=X.list.filter(n=>!exDid(n));
-  exAsk(none.length?`안 푼 문제가 ${none.length}개 있어요`:'시험지를 낼까요?',none.length?`${none.slice(0,12).map(n=>n+1).join(', ')}${none.length>12?' …':''}번 · 그래도 낼까요?`:'내고 나면 답을 고칠 수 없어요.','내기',()=>{
-    X.step=X.how==='pen'&&X.list.some(n=>exQ(n).type==='write'&&exDid(n))?'mark':'done';
-    if(X.step==='done')exFinish();else{exSave();exDraw()}
+/* 획마다 가장 가까운 괄호를 찾아 문제별로 나눔. 괄호 밖 낙서는 채점에 쓰지 않음 */
+function exZones(){
+  const out={};exE().qs.forEach(q=>out[q.n]=[]);
+  document.querySelectorAll('#stage .pg').forEach(pg=>{
+    const b=pg.getBoundingClientRect(),w=b.width;
+    const zs=[...pg.querySelectorAll('.bl')].map(z=>{const r=z.getBoundingClientRect();return {n:+z.dataset.n,l:(r.left-b.left)/w,r:(r.right-b.left)/w,t:(r.top-b.top)/w,b:(r.bottom-b.top)/w}});
+    (X.ink[+pg.dataset.p]||[]).forEach(s=>{
+      let x0=9,x1=-9,y0=9,y1=-9;for(let i=0;i<s.length;i+=2){x0=Math.min(x0,s[i]);x1=Math.max(x1,s[i]);y0=Math.min(y0,s[i+1]);y1=Math.max(y1,s[i+1])}
+      const cx=(x0+x1)/2,cy=(y0+y1)/2;let best=null,d=9;
+      zs.forEach(z=>{if(cx<z.l-.02||cx>z.r+.02||cy<z.t-.02||cy>z.b+.02)return;const k=Math.abs(cy-(z.t+z.b)/2);if(k<d){d=k;best=z}});
+      if(best)out[best.n].push(s);
+    });
   });
+  return out;
 }
 
-/* ---------- 손글씨 채점 ---------- */
-function exMark(){
-  const ns=X.list.filter(n=>exQ(n).type==='write'&&exDid(n));
-  const fin=exBtn('primary big',()=>{X.step='done';exFinish()},'점수 보기');
-  const upd=()=>{const l=ns.filter(n=>X.marks[n]==null).length;fin.disabled=l>0;fin.textContent=l?`${l}개 더 채점해요`:'점수 보기'};
-  const cards=ns.map(n=>{
-    const q=exQ(n),bs=[[true,'⭕ 맞음'],[false,'❌ 틀림']].map(([v,t])=>el('button',{class:'btn sm',onclick:()=>{X.marks[n]=v;exSave();paint();upd()}},t));
-    const paint=()=>bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(X.marks[n]===(i===0))));
-    paint();
-    return el('div',{class:'exmk'},el('div',{class:'row'},el('span',{class:'exno'},String(n+1)),el('b',{class:'han'},q.q.slice(1,-1)),el('span',{},'정답 '+q.ok.join(' / '))),el('canvas',{class:'expad','data-n':n,'aria-label':'연우가 쓴 답'}),el('div',{class:'seg'},...bs));
-  });
-  $('#stage').replaceChildren(el('div',{class:'bar'},el('div',{},'어른이 채점해 주세요 ',el('span',{class:'muted'},'쓴 답과 정답을 보고 눌러요')),fin),el('div',{class:'exmks'},...cards));
-  document.querySelectorAll('.exmk canvas').forEach(c=>exInk(c,+c.dataset.n));upd();
+/* ---------- 글씨 읽기 · 채점 ---------- */
+/* 구글 입력 도구의 손글씨 인식. 괄호 안에 쓴 획의 좌표만 보내고 이름이나 표지에 쓴 글씨는 보내지 않음 */
+async function exReadInk(strokes,lang){
+  let x0=9,y0=9,x1=0,y1=0;strokes.forEach(s=>{for(let i=0;i<s.length;i+=2){x0=Math.min(x0,s[i]);x1=Math.max(x1,s[i]);y0=Math.min(y0,s[i+1]);y1=Math.max(y1,s[i+1])}});
+  const k=2000,m=20,ink=strokes.map(s=>{const X=[],Y=[];for(let i=0;i<s.length;i+=2){X.push(Math.round((s[i]-x0)*k)+m);Y.push(Math.round((s[i+1]-y0)*k)+m)}return [X,Y,[]]});
+  const body=JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round((x1-x0)*k)+2*m,writing_area_height:Math.round((y1-y0)*k)+2*m},ink,language:lang}]});
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+  try{
+    const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:ac.signal});
+    const o=await r.json();if(o[0]!=='SUCCESS')throw new Error(o[0]);
+    return o[1][0][1]||[];
+  }finally{clearTimeout(t)}
 }
-
-/* ---------- 결과 ---------- */
-function exFinish(){
-  const r=X.list.filter(exRight).length,pass=!X.only&&r>=exE().pass;
-  if(!X.logged){
-    X.logged=true;
-    X.list.forEach(n=>{const c=ALL.find(c=>c.h===exQ(n).ch);if(c)(exRight(n)?hit:miss)(c)});
-    if(!X.only)save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:Math.round(r/X.list.length*100)}).slice(-30));
-    if(pass)award();else logRound();
+const exNum=t=>{const c=[...t.trim()];if(c.length===1){const k=c[0].charCodeAt(0);if(k>=0x2460&&k<=0x2469)return k-0x245f}const s=t.replace(/[\s().,]/g,'').replace(/[lI|ㅣ]/g,'1').replace(/[oOㅇ]/g,'0');return /^\d{1,2}$/.test(s)?+s:null};
+/* 읽은 후보 중에서 답을 정함. 번호는 보기 안에 있는 첫 번째 숫자, 한글은 첫 번째 한글 후보 */
+function exJudge(q,cands){
+  if(q.type==='pick'){const v=cands.map(exNum).filter(v=>v>=1&&v<=q.o.length);const n=v[0]===1&&v.slice(0,3).includes(10)?10:v[0]; /* 10을 1로 먼저 읽는 일이 있음 */
+    return n?{read:String(n),ok:n===q.a}:{read:cands[0]||'',ok:null}}
+  const han=cands.map(t=>t.replace(/[^가-힣]/g,'')).filter(Boolean),keys=q.ok.map(k=>k.replace(/ /g,''));
+  if(!han.length)return {read:cands[0]||'',ok:null};
+  const hit=han.slice(0,3).find(t=>keys.includes(t));
+  return {read:hit||han[0],ok:!!hit};
+}
+async function exGrade(){
+  if(exBusy)return;exBusy=true;
+  const zones=exZones(),x=X;X.step='mark';exSave();
+  if(!$('#exRes'))exPaper();
+  const todo=exE().qs.filter(q=>X.mark[q.n]==null);let done=0,i=0;
+  const work=async()=>{while(i<todo.length){
+    const q=todo[i++],s=zones[q.n];
+    if(!s.length){x.mark[q.n]=false;x.read[q.n]=''}
+    else for(let k=0;k<2;k++){try{const j=exJudge(q,await exReadInk(s,'ko'));x.mark[q.n]=j.ok;x.read[q.n]=j.read;break}catch(e){x.mark[q.n]=null;x.read[q.n]=''}}
+    done++;const r=$('#exRes');if(r&&X===x)r.textContent=`채점하고 있어요… ${done} / ${todo.length}`;
+  }};
+  await Promise.all([work(),work(),work(),work()]);
+  exBusy=false;if(X!==x)return;exSave();exSettle();
+}
+const exUnsure=()=>exE().qs.filter(q=>X.mark[q.n]==null);
+function exSettle(){
+  if(X.step==='mark'&&!exUnsure().length){
+    X.step='done';const pass=exRight()>=exE().pass;
+    if(!X.logged){
+      X.logged=true;
+      exE().qs.forEach(q=>{const c=ALL.find(c=>c.h===q.ch);if(c)(X.mark[q.n]?hit:miss)(c)});
+      save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore()}).slice(-30));
+      if(pass)award();else logRound();
+    }
+    exSave();
+    if(S.mode==='exam'&&$('#exRes')){if(pass)showOv('시험 합격!',`${exScore()}점 · ${exE().qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기');$('#stage').scrollTop=0}
   }
-  exSave();exDraw();
-  if(pass)showOv('시험 합격!',`${X.list.length}문제 중 ${r}개 맞혔어요`,()=>{},true,null,'결과 보기');
+  if($('#exRes'))exMarks();
 }
-function exDone(){
-  const bad=X.list.filter(n=>!exRight(n)),r=X.list.length-bad.length;
-  $('#stage').replaceChildren(
-    el('div',{class:'exres'},
-      el('div',{class:'exscore'},el('b',{},X.only?`${r} / ${X.list.length}`:`${Math.round(r/X.list.length*100)}점`),el('span',{},bad.length?`${X.list.length}문제 중 ${r}개 맞혔어요`:'모두 맞혔어요!')),
-      el('div',{class:'row'},bad.length?exBtn('primary',()=>exNew(X.id,X.how,bad),'틀린 문제만 다시 풀기'):null,exBtn('',exHome,'시험 첫 화면'))),
-    bad.length?el('div',{class:'exbad'},...bad.map(n=>{
-      const q=exQ(n),t=exText(n);
-      return el('div',{class:'exmk'},el('div',{class:'exline'},el('span',{class:'exno'},String(n+1)),el('p',{class:'extext'},...exSentence(q))),
-        el('div',{class:'exline'},el('span',{class:'mine'},'내 답 ',t==null?el('canvas',{class:'expad tiny','data-n':n}):el('b',{class:exDid(n)&&exHan(t)?'han':''},t)),el('span',{class:'key'},'정답 ',el('b',{class:exHan(exKey(n))?'han':''},exKey(n)))));
-    })):el('div',{class:'empty'},'틀린 문제가 없어요. 정말 대단해요!'));
-  document.querySelectorAll('.exbad canvas').forEach(c=>exInk(c,+c.dataset.n));
+/* 시험지 위에 빨간 색연필로 채점한 것처럼 표시. 표시를 누르면 맞음/틀림을 고칠 수 있음 */
+function exMarks(){
+  const un=exUnsure().length,r=$('#exRes');
+  if(X.step==='mark'&&exBusy){r.textContent='채점하고 있어요…';return}
+  r.replaceChildren(...(un?[`못 읽은 답 ${un}개 (?를 눌러 고쳐 주세요) `,exBtn('sm primary',exGrade,'다시 읽기')]:[el('b',{},`${exScore()}점`),` ${exRight()} / ${exE().qs.length} · 잘못 읽었으면 ○ ／ 표시를 눌러 고쳐요`]));
+  $('#exSc').textContent=un?'':exScore();
+  document.querySelectorAll('#stage .q').forEach(d=>{
+    const q=exE().qs[+d.dataset.q],m=X.mark[q.n];
+    d.querySelectorAll('.mk,.fix').forEach(k=>k.remove());
+    d.append(el('button',{class:'mk '+(m==null?'un':m?'ok':'no2'),'aria-label':`${q.n+1}번 ${m==null?'못 읽음':m?'맞음':'틀림'}, 눌러서 고치기`,onclick:()=>{
+      X.mark[q.n]=X.mark[q.n]!==true;
+      if(X.step==='done'){const l=load('hj-exam-log',[]);if(l.length){l[l.length-1].score=exScore();save('hj-exam-log',l)}}
+      exSave();exSettle()}},m==null?'?':''));
+    if(m!==true){const b=$('.bl',d);b.append(el('em',{class:'fix'},(m==null?'':exAns(q)),X.read[q.n]&&m===false?el('small',{},` 읽은 답: ${X.read[q.n]}`):null))}
+  });
 }

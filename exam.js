@@ -262,7 +262,8 @@ function exZones(){
 /* 구글 입력 도구의 손글씨 인식. 괄호 안에 쓴 획의 좌표만 보내고 이름이나 표지에 쓴 글씨는 보내지 않음 */
 async function exReadInk(strokes,lang){
   let x0=9,y0=9,x1=0,y1=0;strokes.forEach(s=>{for(let i=0;i<s.length;i+=2){x0=Math.min(x0,s[i]);x1=Math.max(x1,s[i]);y0=Math.min(y0,s[i+1]);y1=Math.max(y1,s[i+1])}});
-  const k=2000,m=20,ink=strokes.map(s=>{const X=[],Y=[];for(let i=0;i<s.length;i+=2){X.push(Math.round((s[i]-x0)*k)+m);Y.push(Math.round((s[i+1]-y0)*k)+m)}return [X,Y,[]]});
+  /* 번호는 크기를 맞춰 보낼 때 가장 잘 읽힘 */
+  const k=lang==='en'?Math.min(66/(y1-y0||1),160/(x1-x0||1)):2000,m=20,ink=strokes.map(s=>{const X=[],Y=[];for(let i=0;i<s.length;i+=2){X.push(Math.round((s[i]-x0)*k)+m);Y.push(Math.round((s[i+1]-y0)*k)+m)}return [X,Y,[]]});
   const body=JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round((x1-x0)*k)+2*m,writing_area_height:Math.round((y1-y0)*k)+2*m},ink,language:lang}]});
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
   try{
@@ -274,13 +275,15 @@ async function exReadInk(strokes,lang){
 const exNum=t=>{const c=[...t.trim()];if(c.length===1){const k=c[0].charCodeAt(0);if(k>=0x2460&&k<=0x2469)return k-0x245f}const s=t.replace(/[\s().,]/g,'').replace(/[lI|ㅣ]/g,'1').replace(/[oOㅇ]/g,'0');return /^\d{1,2}$/.test(s)?+s:null};
 /* 읽은 후보 중에서 답을 정함. 번호는 보기 안에 있는 첫 번째 숫자, 한글은 첫 번째 한글 후보 */
 function exJudge(q,cands){
-  if(q.type==='pick'){const v=cands.map(exNum).filter(v=>v>=1&&v<=q.o.length);const n=v[0]===1&&v.slice(0,3).includes(10)?10:v[0]; /* 10을 1로 먼저 읽는 일이 있음 */
+  if(q.type==='pick'){const near=cands.map(exNum),v=[...near.filter((_,i)=>/\d/.test(cands[i])),...near].filter(v=>v>=1&&v<=q.o.length); /* 1처럼 생긴 글자(I, l)보다 진짜 숫자가 먼저 */const n=v[0]===1&&v.slice(0,3).includes(10)?10:v[0]; /* 10을 1로 먼저 읽는 일이 있음 */
     return n?{read:String(n),ok:n===q.a}:{read:cands[0]||'',ok:null}}
   const han=cands.map(t=>t.replace(/[^가-힣]/g,'')).filter(Boolean),keys=q.ok.map(k=>k.replace(/ /g,''));
   if(!han.length)return {read:cands[0]||'',ok:null};
   const hit=han.slice(0,3).find(t=>keys.includes(t));
   return {read:hit||han[0],ok:!!hit};
 }
+/* 거의 곧은 세로획 하나면 숫자 1 */
+const exBar1=st=>{if(st.length!==1)return false;const x=st[0].filter((_,i)=>i%2===0),y=st[0].filter((_,i)=>i%2);return Math.max(...x)-Math.min(...x)<(Math.max(...y)-Math.min(...y))*.3};
 async function exGrade(){
   if(exBusy)return;exBusy=true;
   const zones=exZones(),x=X;if(X.step==='run')X.step='mark';exSave();
@@ -289,7 +292,7 @@ async function exGrade(){
   const work=async()=>{while(i<todo.length){
     const q=todo[i++],s=zones[q.n];
     if(!s.length){x.mark[q.n]=false;x.read[q.n]=''}
-    else for(let k=0;k<2;k++){try{const j=exJudge(q,await exReadInk(s,'ko'));x.mark[q.n]=j.ok;x.read[q.n]=j.read;break}catch(e){x.mark[q.n]=null;x.read[q.n]=''}}
+    else for(let k=0;k<2;k++){try{const pick=q.type==='pick';let j=exJudge(q,pick&&exBar1(s)?['1']:await exReadInk(s,pick?'en':'ko'));if(pick&&j.ok==null)j=exJudge(q,await exReadInk(s,'ko'));x.mark[q.n]=j.ok;x.read[q.n]=j.read;break}catch(e){x.mark[q.n]=null;x.read[q.n]=''}}
     done++;const r=$('#exRes');if(r&&X===x)r.textContent=`채점하고 있어요… ${done} / ${todo.length}`;
   }};
   if(window.HJ_HOST){

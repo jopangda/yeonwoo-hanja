@@ -201,7 +201,7 @@ h1{color:var(--ink);text-shadow:0 2px 0 #fff}
 .pop{position:fixed;z-index:30;pointer-events:none;font-family:var(--emoji);font-size:30px;animation:fly 1s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.6);opacity:0}}
 
-.tabs{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.4fr)}
 .wbox{box-sizing:content-box;border:5px solid var(--lc);border-radius:28px;box-shadow:0 7px 0 var(--line);margin:0 auto;touch-action:none;overflow:hidden;
   background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 2px no-repeat,#fff}
 .flash .fb .meta{font-size:5.4cqw;padding:0 6cqw;text-align:center}
@@ -370,7 +370,34 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* ---- 시험 ---- */
 @media (max-width:899px){.tab{flex-direction:column;gap:0;font-size:15px;padding:8px 2px;white-space:nowrap}}
 @media (max-width:420px){.tab{font-size:12px}}
-@media (orientation:landscape) and (min-width:900px) and (max-width:1200px){.tabs{grid-template-columns:repeat(5,auto)}.tab .ti{display:none}}
+/* 가로 화면: 탭 일곱 개는 한 줄을 다 쓰고, 급수 고르기는 위로 */
+@media (orientation:landscape) and (min-width:900px){.tabs{grid-area:2/1/3/4!important}.ctrl .panel{grid-area:1/2!important;min-width:0}.tab{font-size:18px!important}.levels{justify-content:safe center}}
+@media (max-width:899px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tab:last-child{grid-column:span 2}}
+@media (max-width:420px){.tab{font-size:13px;letter-spacing:-.5px}}
+
+/* ---- 유형별 연습 ---- */
+.dtype{background:var(--sun);border-radius:999px;padding:4px 14px;font-size:16px}
+.dtext{margin:0;font-size:clamp(24px,2.6vw,34px);line-height:1.55;text-align:center;word-break:keep-all;text-wrap:balance}
+.dword{margin:0;font-size:clamp(44px,5vw,66px)}
+.mkd{font-weight:400;color:#D94F4F;white-space:nowrap}
+.dtext .mkd{font-size:1.2em}
+.qp .h2w{letter-spacing:.06em;white-space:nowrap}
+.opt{position:relative}.opt .n{position:absolute;left:12px;top:6px;font:500 20px/1.2 "Noto Sans KR",sans-serif;color:var(--muted)}
+.opt.good .n,.opt.bad .n{color:#fff}
+.opt .s{font-size:44px}
+.o6 .opt .s{font-size:32px}
+.opts4.o10{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.o10 .opt .h{font-size:clamp(34px,4.4vw,60px)!important}
+.o10 .opt .n{left:6px;top:3px;font-size:16px}
+.tileb{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:560px;margin:0 auto}
+.slots{display:flex;gap:8px;justify-content:center}.slots .gap{width:14px}
+.slot{width:66px;height:66px;border:3px dashed var(--muted);border-radius:18px;background:#fff;font-size:36px;padding:0;cursor:pointer}
+.slot.on{border-style:solid;border-color:var(--c7)}
+.slot.good{background:var(--good);border-color:var(--good);color:#fff}.slot.bad{background:var(--seal);border-color:var(--seal);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}
+.tiles:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+.tiles .opt.tile{min-height:76px!important;font-size:34px;padding:4px}
+@media (orientation:landscape) and (min-width:900px){#stage.q>.tileb{grid-column:2;grid-row:2/4;align-self:center}#stage.q .o6 .opt{min-height:92px}}
 .exhome{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:700px;width:100%;margin:auto}
 .expaper{background:#fff;border:4px solid var(--sun);border-radius:26px;padding:22px;text-align:center;box-shadow:0 5px 0 var(--line);width:100%}
 .expaper h2{margin:0;font-weight:400;font-size:30px;text-wrap:balance}
@@ -458,7 +485,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   <header class="top">
     <div class="brand">
       <div class="mark" id="mark" aria-hidden="true">🐯</div>
-      <div><h1>연우 한자 카드놀이</h1><small>열두 띠 친구들과 함께 · 어문회 8급~6급 300자</small></div>
+      <div><h1>연우 한자 카드놀이</h1><small>한자실력급수 8급 시험 준비</small></div>
     </div>
     <div class="tools">
       <button class="stampbox" id="stampBtn" title="친구 모음 보기"><span class="mini-seal" aria-hidden="true">印</span>도장 <b id="stampN">0</b><span class="crown" title="왕관"><span aria-hidden="true">👑</span> 왕관 <b id="crownN">0</b></span></button>
@@ -482,7 +509,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   <nav class="tabs" id="tabs" role="tablist" aria-label="놀이 고르기"></nav>
   </div>
   <main id="stage"></main>
-  <p class="foot muted">급수·훈음·부수·획수는 한국어문회 배정한자 자료와 대조했어요. 그림과 힌트는 기억을 돕는 이야기라 실제 글자 유래와 다를 수 있어요.</p>
+  <p class="foot muted">급수·훈음·부수·획수는 한국어문회 자료와 대조하고, 8급은 제125회 한자실력급수 시험지의 글자와 훈음에 맞췄어요. 그림과 힌트는 기억을 돕는 이야기라 실제 글자 유래와 다를 수 있어요.</p>
 </div>
 <div id="toast" aria-live="polite"></div>
 <div id="ov"></div>
@@ -490,6 +517,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <script src="config.js"></script>
 <script src="idioms.js"></script>
 <script src="exam.js"></script>
+<script src="drill.js"></script>
 <script>
 const LV=[
   {k:'8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
@@ -506,18 +534,18 @@ const RAW={
 軍|군사|군|🪖|수레(車)를 덮고 지키는 군인
 金|쇠|금|🪙|반짝이는 금, 성씨로는 '김'
 南|남녘|남|🌴|따뜻한 남쪽 나라
-女|계집|녀|👧|두 손을 모은 여자 모습
+女|여자|녀|👧|두 손을 모은 여자 모습
 年|해|년|📅|한 해, 나이
 大|큰|대|🙆|두 팔을 쫙 벌린 큰 사람
 東|동녘|동|🌅|나무(木) 사이로 해(日)가 떠요
 六|여섯|륙|6️⃣|숫자 6
 萬|일만|만|🦂|전갈 모양에서 나온 글자, 만 개!
-母|어미|모|🤱|아기를 안은 엄마
+母|어머니|모|🤱|아기를 안은 엄마
 木|나무|목|🌳|가지와 뿌리가 있는 나무
 門|문|문|🚪|양쪽으로 열리는 대문
 民|백성|민|👥|나라에 사는 사람들
 白|흰|백|⚪|하얀색, 백설기의 백
-父|아비|부|👨|도구를 든 아빠
+父|아버지|부|👨|도구를 든 아빠
 北|북녘|북|🐧|등 돌린 두 사람, 추운 북쪽
 四|넉|사|4️⃣|숫자 4
 山|메|산|⛰️|봉우리 세 개 산
@@ -548,7 +576,11 @@ const RAW={
 學|배울|학|📚|아이가 집에서 배워요
 韓|한국|한|🫶|우리나라 대한민국의 한
 兄|형|형|🧑|입(口)으로 동생을 부르는 형
-火|불|화|🔥|활활 타오르는 불꽃`,
+火|불|화|🔥|활활 타오르는 불꽃
+口|입|구|👄|네모난 입 모양
+子|아들|자|👶|두 팔 벌린 아기
+上|위|상|⬆️|선 위로 올라가요
+下|아래|하|⬇️|선 아래로 내려가요`,
 '7b':`家|집|가|🏠|지붕(宀) 아래 돼지(豕)가 사는 집
 間|사이|간|↔️|문(門) 틈 사이로 해(日)가 보여요
 江|강|강|🛶|물(氵)이 크게 흐르는 강
@@ -571,7 +603,6 @@ const RAW={
 方|모|방|🔷|네모난 모서리, 방향
 不|아닐|불|🙅|아니에요!
 事|일|사|💼|해야 할 일
-上|윗|상|⬆️|선 위로 올라가요
 姓|성|성|🔠|김·이·박 같은 성씨
 世|인간|세|🌍|사람이 사는 세상
 手|손|수|✋|다섯 손가락 손
@@ -581,7 +612,6 @@ const RAW={
 安|편안|안|😌|집 안에 여자가 있어 편안해요
 午|낮|오|🕛|낮 12시, 정오
 右|오른|우|👉|오른손으로 밥 먹어요
-子|아들|자|👶|두 팔 벌린 아기
 自|스스로|자|👃|코를 가리키며 "나!"
 場|마당|장|⚽|운동장, 넓은 마당
 電|번개|전|⚡|비(雨) 올 때 번쩍 번개
@@ -592,7 +622,6 @@ const RAW={
 左|왼|좌|👈|왼손
 直|곧을|직|📐|눈(目)으로 똑바로 봐요
 平|평평할|평|➖|평평한 땅
-下|아래|하|⬇️|선 아래로 내려가요
 漢|한나라|한|🏮|한자의 '한', 한강의 '한'
 海|바다|해|🌊|넓은 바다
 話|말씀|화|📞|전화로 말해요
@@ -600,7 +629,6 @@ const RAW={
 孝|효도|효|🤗|아이(子)가 노인을 업어요
 後|뒤|후|🔙|뒤에 처져 걸어요`,
 '7':`歌|노래|가|🎤|입 벌려 노래해요
-口|입|구|👄|네모난 입 모양
 旗|기|기|🚩|펄럭이는 깃발
 冬|겨울|동|⛄|얼음 두 점, 추운 겨울
 同|한가지|동|👯|모두 똑같아요
@@ -842,7 +870,8 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 let day=load('hj-day',null);
 function dayLog(){if(day&&day.date!==today()&&day.dirty){const old=day;sendDay(old).catch(()=>{})}if(!day||day.date!==today())day={date:today(),ok:[],bad:[],rounds:{match:0,flash:0,quiz:0,write:0},eventId:null,sent:false};return day}
 function logChar(c,ok){const d=dayLog(),a=ok?d.ok:d.bad;if(!a.includes(c.h))a.push(c.h);d.dirty=true;save('hj-day',d);scheduleSync()}
-function logRound(){const d=dayLog();d.rounds[S.mode]=(d.rounds[S.mode]||0)+1;d.dirty=true;save('hj-day',d);scheduleSync(3000)}
+/* 유형별 연습은 기록 시트의 '퀴즈' 칸에 셈 */
+function logRound(){const d=dayLog(),k=isDrill()?'quiz':S.mode;d.rounds[k]=(d.rounds[k]||0)+1;d.dirty=true;save('hj-day',d);scheduleSync(3000)}
 function miss(c){logChar(c,false);wrong[c.id]=(wrong[c.id]||0)+1;save('hj-wrong',wrong);renderLevels()}
 function hit(c){logChar(c,true);if(!wrong[c.id])return;wrong[c.id]--;if(wrong[c.id]<=0)delete wrong[c.id];save('hj-wrong',wrong);renderLevels()}
 const say=c=>`${c.hun} ${c.eum}`;
@@ -912,26 +941,30 @@ function burst(x,y,n=10){
 
 /* ---------- chrome ---------- */
 function renderLevels(){
-  const allOn=S.levels.length===LV.length;
+  /* 한자어 코너는 8급 글자로 된 낱말만 있어 급수를 고르지 않음 */
+  const allOn=S.levels.length===LV.length,only8=S.mode==='word',wl=wrongList().length;
   $('#levels').replaceChildren(
-    ...LV.map(l=>{
+    el('button',{class:'chip rev','aria-pressed':String(S.review),onclick:()=>{S.review=!S.review;renderLevels();startMode()}},'자주 틀리는 글자 ',el('small',{},wl+'자')),
+    ...LV.filter(l=>!only8||l.k==='8').map(l=>{
       const n=ALL.filter(c=>c.lv===l.k).length;
-      return el('button',{class:'chip',style:`--lc:${l.color};--lt:${l.lt}`,'aria-pressed':String(S.levels.includes(l.k)),onclick:()=>toggleLevel(l.k)},l.name,' ',el('small',{},n+'자'));
+      return el('button',{class:'chip',style:`--lc:${l.color};--lt:${l.lt}`,'aria-pressed':String(!S.review&&(only8||S.levels.includes(l.k))),onclick:()=>only8?afterLevels():toggleLevel(l.k)},l.name,' ',el('small',{},n+'자'));
     }),
-    el('button',{class:'chip all',style:'--lc:var(--ink)',onclick:()=>{S.levels=allOn?['8']:LV.map(l=>l.k);afterLevels()}},allOn?'8급만 보기':'전부 섞기'),
-    el('button',{class:'chip rev','aria-pressed':String(S.review),onclick:()=>{S.review=!S.review;renderLevels();startMode()}},'자주 틀리는 글자 ',el('small',{},wrongList().length+'자'))
+    ...(only8?[]:[el('button',{class:'chip all',style:'--lc:var(--ink)',onclick:()=>{S.levels=allOn?['8']:LV.map(l=>l.k);afterLevels()}},allOn?'8급만 보기':'전부 섞기')])
   );
-  $('#poolInfo').textContent=S.review?`틀린 글자 ${pool().length}자 복습 중`:`지금 ${pool().length}자로 놀아요`;
+  $('#poolInfo').textContent=S.review?`틀린 글자 ${wl}자 복습 중`:only8?'8급 글자로 된 낱말을 읽어요':`지금 ${pool().length}자로 놀아요`;
 }
 function toggleLevel(k){
+  if(S.review){S.levels=[k];afterLevels();return}
   if(S.levels.includes(k)){if(S.levels.length===1)return;S.levels=S.levels.filter(x=>x!==k)}
   else S.levels=LV.map(l=>l.k).filter(x=>x===k||S.levels.includes(x));
   afterLevels();
 }
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
-const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},/* 성어는 잠시 숨김. 되살리려면 {k:'idiom',name:'성어',ic:'📜'} 를 다시 넣기 */{k:'exam',name:'급수시험 연습',ic:'💯'}];
+/* 성어·쓰기는 숨김. 되살리려면 {k:'idiom',name:'성어',ic:'📜'}, {k:'write',name:'쓰기',ic:'✏️'} 를 다시 넣기 */
+const MODES=[{k:'flash',name:'카드 공부',ic:'📖'},{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'find',name:'뜻 찾기',ic:'🔍'},{k:'read',name:'소리 읽기',ic:'🔊'},{k:'mean',name:'뜻과 소리',ic:'🧱'},{k:'word',name:'한자어',ic:'📚'},{k:'exam',name:'급수시험 연습',ic:'💯'}];
+const isDrill=()=>S.mode in DRILLS;
 function renderTabs(){
-  $('#tabs').replaceChildren(...MODES.map(m=>el('button',{class:'tab',role:'tab','aria-selected':String(S.mode===m.k),onclick:()=>{S.mode=m.k;savePrefs();renderTabs();startMode()}},el('span',{class:'ti','aria-hidden':'true'},m.ic),m.name)));
+  $('#tabs').replaceChildren(...MODES.map(m=>el('button',{class:'tab',role:'tab','aria-selected':String(S.mode===m.k),onclick:()=>{S.mode=m.k;savePrefs();renderTabs();renderLevels();startMode()}},el('span',{class:'ti','aria-hidden':'true'},m.ic),m.name)));
 }
 function renderTools(){
   $('#stampN').textContent=stamps%FRIENDS.length;
@@ -1080,14 +1113,15 @@ function setSH(){const st=$('#stage');if(fitQ.matches&&st)document.documentEleme
 function startMode(){
   hideOv();try{speechSynthesis.cancel()}catch(e){}
   document.body.classList.toggle('idm',S.mode==='idiom'||S.mode==='exam');
-  $('#stage').className=S.mode==='match'?'m':S.mode==='quiz'?'two q':S.mode==='idiom'?'two i':S.mode==='exam'?'ex':'two';setSH();
+  $('#stage').className=S.mode==='match'?'m':isDrill()?'two q':S.mode==='idiom'?'two i':S.mode==='exam'?'ex':'two';setSH();
   if(S.mode==='idiom'){newIdiom();return}
   if(S.mode==='exam'){newExam();return}
+  if(isDrill()){newDrill();return}
   if(!pool().length){
-    $('#stage').replaceChildren(el('div',{class:'empty'},el('p',{style:'font-size:22px;margin:0 0 6px'},'아직 틀린 글자가 없어요'),el('p',{class:'muted',style:'margin:0 0 12px'},'퀴즈에서 틀리거나 카드 공부에서 "또 볼래요"를 누른 글자가 여기에 모여요.'),el('button',{class:'btn primary',onclick:()=>{S.review=false;renderLevels();startMode()}},'돌아가기')));
+    $('#stage').replaceChildren(el('div',{class:'empty'},el('p',{style:'font-size:22px;margin:0 0 6px'},'아직 틀린 글자가 없어요'),el('p',{class:'muted',style:'margin:0 0 12px'},'문제에서 틀리거나 카드 공부에서 "또 볼래요"를 누른 글자가 여기에 모여요.'),el('button',{class:'btn primary',onclick:()=>{S.review=false;renderLevels();startMode()}},'돌아가기')));
     return;
   }
-  if(S.mode==='write')newWrite();else if(S.mode==='flash')newFlash();else if(S.mode==='quiz')newQuiz();else newMatch();
+  if(S.mode==='write')newWrite();else if(S.mode==='flash')newFlash();else newMatch();
 }
 
 /* ---------- 사진 ---------- */
@@ -1265,44 +1299,6 @@ function moveF(d){
   F.i=(F.i+d+F.list.length)%F.list.length;F.flip=false;drawFlash();
 }
 
-/* ---------- 퀴즈 ---------- */
-let Q=null;
-function newQuiz(){
-  const p=pool();
-  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map(c=>({c,type:Math.random()<.5?'toH':'toP',opts:shuffle([c,...shuffle((p.length>=4?p:ALL).filter(x=>x.id!==c.id)).slice(0,3)]),res:null}));
-  Q={qs,i:0,right:0};drawQuiz();
-}
-function drawQuiz(){
-  const q=Q.qs[Q.i],c=q.c;
-  const dots=el('div',{class:'dots','aria-label':`${Q.qs.length}문제 중 ${Q.i+1}번째`},...Q.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===Q.i?' cur':'')})));
-  const prompt=q.type==='toH'
-    ?el('div',{class:'qp',style:cvars(c)},el('span',{class:'e'},c.emo),el('span',{class:'t'},say(c)),el('button',{class:'btn sm',onclick:()=>speak(c)},'소리 듣기'),el('p',{class:'ask'},'어떤 한자일까요?'))
-    :el('div',{class:'qp',style:cvars(c)},el('span',{class:'h'},c.h),el('p',{class:'ask'},'무슨 뜻, 무슨 소리일까요?'));
-  const opts=el('div',{class:'opts4'},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answer(o,e.currentTarget)},
-    q.type==='toH'?el('span',{class:'h'},o.h):[el('span',{class:'e'},o.emo),el('span',{},say(o))])));
-  $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${Q.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
-}
-function answer(o,btn){
-  const q=Q.qs[Q.i];if(q.res)return;
-  const ok=o.id===q.c.id;q.res=ok?'r':'w';
-  [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i].id===q.c.id)b.classList.add('good')});
-  if(!ok)btn.classList.add('bad');
-  if(ok){Q.right++;sfx.good();hit(q.c);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();miss(q.c)}
-  speak(q.c);
-  document.querySelectorAll('.dot')[Q.i]?.classList.add(q.res);
-  $('#qscore').textContent=`맞힌 문제 ${Q.right}`;
-  const c=q.c,last=Q.i===Q.qs.length-1;
-  $('#qfb').replaceChildren(
-    el('div',{class:'fbcard'},el('span',{class:'te'},c.emo),el('span',{class:'th'},c.h),el('div',{},el('div',{style:'font-size:20px'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+say(c)),el('div',{class:'muted',style:'font-size:15px'},c.hint))),
-    el('button',{class:'btn primary big',onclick:()=>{if(last)endQuiz();else{Q.i++;drawQuiz()}}},last?'결과 보기':'다음 문제'));
-  $('#qfb .btn')?.focus({preventScroll:true});
-}
-function endQuiz(){
-  const n=Q.qs.length,r=Q.right,need=Math.ceil(n*.7),pass=r>=need;
-  if(pass)award();
-  showOv(pass?'퀴즈 통과!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newQuiz,pass);
-}
-
 /* ---------- 쓰기 ---------- */
 let W=null,hwReady=null;
 function loadHW(){return hwReady=hwReady||Promise.all(['hanzi-writer.min.js','strokes.js'].map(src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.append(sc)})))}
@@ -1423,7 +1419,7 @@ function moveI(d){
 /* ---------- boot ---------- */
 function start(data){
   if(data&&typeof data==='object')Object.assign(S,data);
-  if(!MODES.some(m=>m.k===S.mode))S.mode='match';
+  if(!MODES.some(m=>m.k===S.mode))S.mode='flash';
   S.levels=(S.levels||[]).filter(k=>LV.some(l=>l.k===k));if(!S.levels.length)S.levels=['8'];
   $('#stampBtn').onclick=showFriends;
   $('#calBtn').onclick=syncCal;$('#chkBtn').onclick=soundCheck;

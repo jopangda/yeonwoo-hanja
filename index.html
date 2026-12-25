@@ -870,7 +870,7 @@ const sfx={
 let koVoice=null,spoke=false,spErr='',uttKeep=null;
 function pickVoice(){try{koVoice=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang))||null}catch(e){}}
 function speakText(text,tryNo=0){
-  if(!('speechSynthesis' in window))return;
+  if(!('speechSynthesis' in window)){window.HJ_HOST?.speak(text);return}
   try{
     const busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(busy)speechSynthesis.cancel();
@@ -886,7 +886,7 @@ function speakText(text,tryNo=0){
     u.onerror=e=>{spErr=(e&&e.error)||'error';if(!started&&tryNo<2&&spErr!=='interrupted'&&spErr!=='canceled'){started=true;speakText(text,tryNo+1)}};
     const go=()=>{try{speechSynthesis.speak(u)}catch(e){spErr=String(e)}};
     if(busy)setTimeout(go,180);else go();
-    setTimeout(()=>{if(!started&&uttKeep===u&&tryNo<2){try{speechSynthesis.cancel()}catch(e){}setTimeout(()=>speakText(text,tryNo+1),120)}},1600);
+    setTimeout(()=>{if(!started&&uttKeep===u&&window.HJ_HOST){started=true;try{speechSynthesis.cancel()}catch(e){}HJ_HOST.speak(text);return}if(!started&&uttKeep===u&&tryNo<2){try{speechSynthesis.cancel()}catch(e){}setTimeout(()=>speakText(text,tryNo+1),120)}},1600);
   }catch(e){spErr=String(e)}
 }
 function speak(c){if(S.voice)speakText(say(c))}
@@ -1012,6 +1012,7 @@ async function pullState(){
   stateReady=true;
 }
 async function syncCal(){
+  if(window.HJ_HOST)return HJ_HOST.record();
   if(calBusy)return;
   const d=dayLog(),cfg=window.HJ_CONFIG||{};
   if(!d.ok.length&&!d.bad.length){note('오늘 공부한 내용이 아직 없어요. 한 판 하면 자동으로 기록돼요.');return}

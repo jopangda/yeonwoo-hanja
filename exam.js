@@ -272,7 +272,16 @@ async function exGrade(){
     else for(let k=0;k<2;k++){try{const j=exJudge(q,await exReadInk(s,'ko'));x.mark[q.n]=j.ok;x.read[q.n]=j.read;break}catch(e){x.mark[q.n]=null;x.read[q.n]=''}}
     done++;const r=$('#exRes');if(r&&X===x)r.textContent=`채점하고 있어요… ${done} / ${todo.length}`;
   }};
-  await Promise.all([work(),work(),work(),work()]);
+  if(window.HJ_HOST){
+    /* claude.ai 버전: 쓴 답을 모아서 Claude가 읽음 */
+    const w=todo.filter(q=>zones[q.n].length),got={};
+    todo.forEach(q=>{if(!zones[q.n].length){x.mark[q.n]=false;x.read[q.n]=''}});
+    $('#exRes').textContent=`채점하고 있어요… 0 / ${w.length}`;
+    try{
+      Object.assign(got,await HJ_HOST.read(w.map(q=>({n:q.n,ink:zones[q.n],type:q.type})),k=>{done+=k;const r=$('#exRes');if(r&&X===x)r.textContent=`채점하고 있어요… ${done} / ${w.length}`}));
+    }catch(e){if(e&&e.partial)Object.assign(got,e.partial);note(e&&e.code==='not_granted'?'Claude 사용을 허용해야 글씨를 읽을 수 있어요. 다시 읽기를 눌러 주세요.':e&&e.code==='rate_limited'?'지금은 Claude를 많이 써서 잠시 쉬어야 해요. 조금 뒤에 다시 읽기를 눌러 주세요.':'글씨를 다 읽지 못했어요. 다시 읽기를 눌러 주세요.')}
+    w.forEach(q=>{const j=exJudge(q,got[q.n]?[got[q.n]]:[]);x.mark[q.n]=j.ok;x.read[q.n]=j.read});
+  }else await Promise.all([work(),work(),work(),work()]);
   exBusy=false;if(X!==x)return;exSave();exSettle();
 }
 const exUnsure=()=>exE().qs.filter(q=>X.mark[q.n]==null);

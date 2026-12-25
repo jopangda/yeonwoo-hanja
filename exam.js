@@ -46,7 +46,7 @@ EXAMS.forEach(x=>{let n=0;x.parts.forEach(p=>p.qs.forEach(q=>{q.n=n++;q.p=p;q.ty
 /* X = 풀고 있는 시험지. 획을 그을 때마다 저장되어 앱을 껐다 켜도 그대로 남음
    ink[쪽] = 획 목록(쪽 가로 폭을 1로 놓은 좌표) · read[문제] = 읽은 글자 · mark[문제] = true/false/null(못 읽음)
    step: run 푸는 중 · mark 채점 중 · done 결과 */
-let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false;
+let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false,exZ=1,exLast=null;
 const EXV=2;
 const exE=()=>EXAMS.find(e=>e.id===X.id);
 const exSave=()=>save('hj-exam',X);
@@ -82,7 +82,7 @@ function exHome(){
   $('#stage').className='ex';
   $('#stage').replaceChildren(el('div',{class:'exhome'},
     el('div',{class:'expaper'},el('h2',{},e.name),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
-      el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요. 손가락으로는 시험지를 위아래로 넘겨요.'),
+      el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요. 손가락으로는 시험지를 넘기고, ＋ 크게를 누르거나 두 손가락을 벌리면 크게 보여요.'),
       log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-5).map(l=>`${l.date.slice(5).replace('-','/')} ${l.score}점`).join(' · ')):null),
     on?exBtn('primary big',exPaper,X.step==='mark'?'채점 이어서 하기':'풀던 시험지 이어서 풀기'):null,
     exBtn((on?'':'primary ')+'big',()=>on?exAsk('새 시험지로 풀까요?','쓰던 답은 지워져요.','새 시험지',go):go(),on||X?'새 시험지로 풀기':'시험 시작'),
@@ -127,20 +127,53 @@ function exPages(e){
     ['p3',[el('div',{class:'frame'},two([T('blue','주관식 (31~50번)'),exAskEl(d),exBogi(d.eg),...Q(d),exAskEl(f),exBogi(f.eg),...Q(f)],[exAskEl(g),exBogi(el('div',{class:'b3'},...g.o.map(t=>el('span',{},t)))),...Q(g),el('div',{class:'bye'},'- 수고하셨습니다 -')])),foot(3)]]
   ].map(([k,kids],i)=>el('section',{class:'pg '+k,'data-p':i},el('div',{class:'in'},...kids),el('canvas',{class:'ink','aria-label':'답을 쓰는 시험지'})));
 }
+/* 확대: 화면의 한 점(x,y)이 제자리에 있도록 시험지 폭을 바꿈. 글씨 좌표는 비율이라 그대로 맞음 */
+const exRedraw=()=>document.querySelectorAll('#stage .pg').forEach(p=>exInk($('canvas',p),+p.dataset.p));
+function exZoom(z,x,y,live){
+  const v=$('#exView');if(!v)return;
+  z=Math.max(1,Math.min(3,z));
+  const pg=[...v.querySelectorAll('.pg')],at=pg.find(p=>p.getBoundingClientRect().bottom>=y)||pg[pg.length-1],b=at.getBoundingClientRect(),fx=(x-b.left)/b.width,fy=(y-b.top)/b.height;
+  exZ=z;v.style.setProperty('--z',z);
+  const n=at.getBoundingClientRect();v.scrollLeft+=n.left+fx*n.width-x;v.scrollTop+=n.top+fy*n.height-y;
+  $('#exZt').textContent=Math.round(z*100)+'%';
+  if(!live){exRedraw();save('hj-exam-z',Math.round(z*100)/100)}
+}
+/* 버튼으로 확대할 때는 방금 쓴 곳(화면에 보이면)을, 아니면 왼쪽 단을 가운데로 */
+function exZoomBtn(d){
+  const v=$('#exView'),b=v.getBoundingClientRect(),steps=[1,1.5,2,2.5,3],z=d>0?steps.find(s=>s>exZ+.01)||3:steps.slice().reverse().find(s=>s<exZ-.01)||1;
+  let x=null,y=b.top+b.height/2;
+  if(exLast){const c=v.querySelector(`.pg[data-p="${exLast[0]}"]`).getBoundingClientRect(),px=c.left+exLast[1]*c.width,py=c.top+exLast[2]*c.width;if(px>b.left&&px<b.right&&py>b.top&&py<b.bottom){x=px;y=py}}
+  if(x==null)x=exZ>1?b.left+b.width/2:b.left+b.width*.3;
+  exZoom(z,x,y);
+  if(d>0){v.scrollLeft+=x-(b.left+b.width/2);v.scrollTop+=y-(b.top+b.height/2)}
+}
+function exPinch(v){
+  let g=null;const T=e=>{const [a,b]=e.touches;return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}};
+  v.addEventListener('touchstart',e=>{if(e.touches.length===2){if(e.cancelable)e.preventDefault();g={...T(e),z:exZ};g.d0=g.d}},{passive:false});
+  v.addEventListener('touchmove',e=>{
+    if(!g||e.touches.length!==2)return;const t=T(e);
+    if(e.cancelable){e.preventDefault();v.scrollLeft-=t.x-g.x;v.scrollTop-=t.y-g.y}
+    g.x=t.x;g.y=t.y;const z=g.z*t.d/g.d0;if(Math.abs(z-exZ)>.02)exZoom(z,t.x,t.y,true);
+  },{passive:false});
+  const end=e=>{if(g&&e.touches.length<2){g=null;exZoom(exZ,v.clientWidth/2,innerHeight/2)}};
+  v.addEventListener('touchend',end);v.addEventListener('touchcancel',end);
+}
 function exPaper(){
   const st=$('#stage'),run=X.step==='run';
   st.className='ex sheet';
   const tool=(k,t)=>el('button',{class:'btn sm','aria-pressed':String(exTool===k),onclick:e=>{exTool=k;[...e.currentTarget.parentElement.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)))}},t);
-  const pages=exPages(exE());
+  const pages=exPages(exE()),view=el('div',{id:'exView'},...pages);
+  exZ=load('hj-exam-z',1);exLast=null;view.style.setProperty('--z',exZ);
   st.replaceChildren(el('div',{class:'exbar2',id:'exBar'},
       exBtn('sm',()=>{exSave();exHome()},'나가기'),
       run?el('div',{class:'seg'},tool('pen','연필'),tool('erase','지우개')):null,
       run?el('button',{class:'btn sm fing','aria-pressed':String(exFinger),onclick:e=>{exFinger=!exFinger;document.querySelectorAll('#stage .ink').forEach(c=>c.style.touchAction=exFinger?'none':'');e.currentTarget.setAttribute('aria-pressed',String(exFinger));note(exFinger?'손가락으로도 써져요. 넘길 때는 두 손가락으로 밀어요.':'이제 펜으로만 써져요. 손가락으로는 시험지를 넘겨요.')}},'손가락 쓰기'):null,
-      el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>st.scrollTo({top:pages[i].offsetTop-$('#exBar').offsetHeight-6,behavior:'smooth'}),t))),
+      el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>view.scrollTo({top:pages[i].offsetTop-6,left:0,behavior:'smooth'}),t))),
+      el('div',{class:'seg zm',role:'group','aria-label':'시험지 크기'},exBtn('sm',()=>exZoomBtn(-1),'－ 작게'),el('span',{id:'exZt'},Math.round(exZ*100)+'%'),exBtn('sm',()=>exZoomBtn(1),'＋ 크게')),
       run?el('span',{class:'tm'},'남은 시간 ',el('b',{id:'exTime'},exClock())):el('span',{class:'tm',id:'exRes'}),
       run?exBtn('sm primary',()=>exAsk('시험지를 제출할까요?',exEmpty()||'제출하면 답을 고칠 수 없어요.','제출하기',exGrade),'제출하기'):null),
-    ...pages);
-  st.scrollTop=0;
+    view);
+  exPinch(view);
   pages.forEach((p,i)=>exInk($('canvas',p),i));
   if(!run)exMarks();
   if(X.step==='mark'&&!exBusy)exGrade();
@@ -149,22 +182,22 @@ function exEmpty(){const z=exZones(),l=exE().qs.filter(q=>!z[q.n].length).map(q=
 
 /* ---------- 펜 ---------- */
 function exInk(cv,p){
-  const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio||1),g=cv.getContext('2d');
+  const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio||1,2400/w),g=cv.getContext('2d');
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
   g.setTransform(r,0,0,r,0,0);g.lineCap=g.lineJoin='round';g.strokeStyle='#23283A';g.lineWidth=Math.max(1.6,w*.0026);
   const seg=(s,from)=>{g.beginPath();g.moveTo(s[from]*w,s[from+1]*w);if(s.length===from+2)g.lineTo(s[from]*w+.1,s[from+1]*w);for(let i=from+2;i<s.length;i+=2)g.lineTo(s[i]*w,s[i+1]*w);g.stroke()};
   const all=()=>{g.clearRect(0,0,w,h);(X.ink[p]||[]).forEach(s=>seg(s,0))};
   all();
   if(X.step!=='run'){cv.style.pointerEvents='none';return}
-  let cur=null,pid=null,rub=false,pan=null,penAt=0;
+  let cur=null,pid=null,rub=false,penAt=0;
   const f=v=>Math.round(v/w*1e4)/1e4,pt=e=>{const b=cv.getBoundingClientRect();return [f(e.clientX-b.left),f(e.clientY-b.top)]};
-  const wipe=([x,y])=>{const a=X.ink[p]||[],k=a.filter(s=>{for(let i=0;i<s.length;i+=2)if(Math.hypot(s[i]-x,s[i+1]-y)<.01)return false;return true});if(k.length<a.length){X.ink[p]=k;all()}};
-  const touches=new Map();
+  const wipe=([x,y])=>{const a=X.ink[p]||[],k=a.filter(s=>{for(let i=0;i<s.length;i+=2){const j=Math.max(0,i-2),dx=s[i]-s[j],dy=s[i+1]-s[j+1],t=Math.max(0,Math.min(1,((x-s[j])*dx+(y-s[j+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(s[j]+t*dx-x,s[j+1]+t*dy-y)<.012/exZ)return false}return true});if(k.length<a.length){X.ink[p]=k;all()}};
+  const touches=new Set();
   cv.onpointerdown=e=>{
     if(e.pointerType==='touch'){
       if(!exFinger||performance.now()-penAt<800)return;
-      touches.set(e.pointerId,e.clientY);
-      if(touches.size>1){cur=null;pid=null;all();pan=true;return}
+      touches.add(e.pointerId);
+      if(touches.size>1){cur=null;pid=null;all();return} /* 두 손가락은 넘기기·확대 */
     }else if(e.pointerType==='pen')penAt=performance.now();
     if(e.pointerType==='mouse'&&e.button)return;
     e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -172,7 +205,6 @@ function exInk(cv,p){
     cur=pt(e);if(rub)wipe(cur);else seg(cur,0);
   };
   cv.onpointermove=e=>{
-    if(touches.has(e.pointerId)&&pan){$('#stage').scrollTop-=(e.clientY-touches.get(e.pointerId))/touches.size;touches.set(e.pointerId,e.clientY);return}
     if(!cur||e.pointerId!==pid)return;
     if(e.pointerType==='pen')penAt=performance.now();
     const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],from=cur.length-2;
@@ -180,9 +212,9 @@ function exInk(cv,p){
     if(!rub&&cur.length>from+2)seg(cur,from);
   };
   cv.onpointerup=cv.onpointercancel=e=>{
-    touches.delete(e.pointerId);if(!touches.size)pan=null;
+    touches.delete(e.pointerId);
     if(!cur||e.pointerId!==pid)return;
-    if(!rub)(X.ink[p]=X.ink[p]||[]).push(cur);
+    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]]}
     cur=null;pid=null;exSave();
   };
   /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */
@@ -254,7 +286,7 @@ function exSettle(){
       if(pass)award();else logRound();
     }
     exSave();
-    if(S.mode==='exam'&&$('#exRes')){if(pass)showOv('시험 합격!',`${exScore()}점 · ${exE().qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기');$('#stage').scrollTop=0}
+    if(S.mode==='exam'&&$('#exRes')){if(pass)showOv('시험 합격!',`${exScore()}점 · ${exE().qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기');$('#exView').scrollTop=0}
   }
   if($('#exRes'))exMarks();
 }

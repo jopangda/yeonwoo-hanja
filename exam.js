@@ -91,7 +91,7 @@ function exHome(){
 
 /* ---------- 시험지 ---------- */
 const exLines=(t,end)=>{const a=t.split('|');return a.map((s,i)=>el('div',{class:'ln'+(i<a.length-1&&!(i===a.length-2&&!a[i+1])?' j':'')},el('span',{},...exMarkup(s)),i===a.length-1?end:null))};
-const exMarkup=s=>s.split(/(\[[^\]　]+\])/).filter(Boolean).map(t=>t[0]==='['&&!/[\u4e00-\u9fff\uf900-\ufaff]/.test(t)?['[',el('b',{},t.slice(1,-1)),']']:t).flat();
+const exMarkup=s=>s.split(/(\[[^\]　]+\])/).filter(Boolean).map(t=>t[0]==='['?['[',el('b',{},t.slice(1,-1)),']']:t).flat();
 const exBlank=(q,cls='')=>el('span',{class:'bl '+cls,'data-n':q.n},'(',el('i'),')');
 function exQEl(q){
   const f=q.p.form,no=el('span',{class:'no'},`${q.n+1}.`);
@@ -184,9 +184,12 @@ function exEmpty(){const z=exZones(),l=exE().qs.filter(q=>!z[q.n].length).map(q=
 function exInk(cv,p){
   const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio||1,2400/w),g=cv.getContext('2d');
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r,0,0,r,0,0);g.lineCap=g.lineJoin='round';g.strokeStyle='#23283A';g.lineWidth=Math.max(1.6,w*.0026);
+  g.setTransform(r,0,0,r,0,0);g.lineCap=g.lineJoin='round';g.strokeStyle='#0B1E6B';g.lineWidth=Math.max(2.4,w*.0042); /* 인쇄 글자와 구별되는 진한 남색, 굵은 연필 */
   const seg=(s,from)=>{g.beginPath();g.moveTo(s[from]*w,s[from+1]*w);if(s.length===from+2)g.lineTo(s[from]*w+.1,s[from+1]*w);for(let i=from+2;i<s.length;i+=2)g.lineTo(s[i]*w,s[i+1]*w);g.stroke()};
-  const all=()=>{g.clearRect(0,0,w,h);(X.ink[p]||[]).forEach(s=>seg(s,0))};
+  /* 다 쓴 획은 점 사이를 곡선으로 이어 매끄럽게. ㄱ·ㅁ처럼 꺾인 곳은 모서리를 살림 */
+  const curve=s=>{if(s.length<6)return seg(s,0);g.beginPath();g.moveTo(s[0]*w,s[1]*w);for(let i=2;i<s.length-2;i+=2){const ax=s[i]-s[i-2],ay=s[i+1]-s[i-1],bx=s[i+2]-s[i],by=s[i+3]-s[i+1],mx=(s[i]+s[i+2])/2*w,my=(s[i+1]+s[i+3])/2*w;
+      if(ax*bx+ay*by<.6*Math.hypot(ax,ay)*Math.hypot(bx,by)){g.lineTo(s[i]*w,s[i+1]*w);g.lineTo(mx,my)}else g.quadraticCurveTo(s[i]*w,s[i+1]*w,mx,my)}g.lineTo(s[s.length-2]*w,s[s.length-1]*w);g.stroke()};
+  const all=()=>{g.clearRect(0,0,w,h);(X.ink[p]||[]).forEach(curve)};
   all();
   if(X.step!=='run'){cv.style.pointerEvents='none';return}
   let cur=null,pid=null,rub=false,penAt=0;
@@ -214,7 +217,7 @@ function exInk(cv,p){
   cv.onpointerup=cv.onpointercancel=e=>{
     touches.delete(e.pointerId);
     if(!cur||e.pointerId!==pid)return;
-    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]]}
+    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];all()}
     cur=null;pid=null;exSave();
   };
   /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */

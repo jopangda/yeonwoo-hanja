@@ -132,7 +132,8 @@ function newDrill(){
   drawDrill();
 }
 /* 문장에서 [ ] 안을 도드라지게 */
-const marked=(t,hj)=>t.split(/(\[[^\]]*\])/).map(x=>x[0]==='['?el('b',{class:'mkd'},x):x);
+/* \u2060: '[小]아과'처럼 붙은 낱말이 줄 끝에서 갈라지지 않게 */
+const marked=t=>t.split(/(\[[^\]]*\])/).flatMap((x,i,a)=>x[0]!=='['?[x]:[/\S$/.test(a[i-1]||'')?'\u2060':'',x,/^\S/.test(a[i+1]||'')?'\u2060':'']).map(x=>x[0]==='['?el('b',{class:'mkd'},...x.split(/([\u4e00-\u9fff\uf900-\ufaff]+)/).map(t=>/[\u4e00-\u9fff\uf900-\ufaff]/.test(t)?el('span',{class:'hj'},t):t)):x);
 function drawDrill(){
   const q=D.qs[D.i];D.lock=false;
   const dots=el('div',{class:'dots','aria-label':`${D.qs.length}문제 중 ${D.i+1}번째`},...D.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===D.i?' cur':'')})));
@@ -171,7 +172,7 @@ function dAnswer(ok,node,got){
   const c=q.hs.length===1?chOf(q.hs[0]):null,txt=c?say(c):q.ans,last=D.i===D.qs.length-1;
   if(S.voice)speakText(txt);
   $('#qfb').replaceChildren(
-    el('div',{class:'fbcard'},c?el('span',{class:'te'},c.emo):null,el('span',{class:'th'},c?c.h:q.big||q.show),el('div',{},el('div',{style:'font-size:20px'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+txt),el('div',{class:'muted',style:'font-size:15px'},c?c.hint:q.why||'교과서에 나오는 한자어예요'))),
+    el('div',{class:'fbcard'},c?el('span',{class:'te'},c.emo):null,el('span',{class:'th'},c?c.h:q.big||q.show),el('div',{},el('div',{class:'fbt'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+txt),el('div',{class:'fbh'},c?c.hint:q.why||'교과서에 나오는 한자어예요'))),
     el('button',{class:'btn primary big',onclick:()=>{if(last)endDrill();else{D.i++;drawDrill()}}},last?'결과 보기':'다음 문제'));
   $('#qfb .btn')?.focus({preventScroll:true});
 }

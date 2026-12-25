@@ -201,7 +201,7 @@ h1{color:var(--ink);text-shadow:0 2px 0 #fff}
 .pop{position:fixed;z-index:30;pointer-events:none;font-family:var(--emoji);font-size:30px;animation:fly 1s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.6);opacity:0}}
 
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}
 .wbox{box-sizing:content-box;border:5px solid var(--lc);border-radius:28px;box-shadow:0 7px 0 var(--line);margin:0 auto;touch-action:none;overflow:hidden;
   background:linear-gradient(var(--line),var(--line)) 50% 0/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 2px no-repeat,#fff}
 .flash .fb .meta{font-size:5.4cqw;padding:0 6cqw;text-align:center}
@@ -370,7 +370,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* ---- 시험 ---- */
 @media (max-width:899px){.tab{flex-direction:column;gap:0;font-size:15px;padding:8px 2px;white-space:nowrap}}
 @media (max-width:420px){.tab{font-size:12px}}
-@media (orientation:landscape) and (min-width:900px) and (max-width:1200px){.tabs{grid-template-columns:repeat(6,auto)}.tab .ti{display:none}}
+@media (orientation:landscape) and (min-width:900px) and (max-width:1200px){.tabs{grid-template-columns:repeat(5,auto)}.tab .ti{display:none}}
 .exhome{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:700px;width:100%;margin:auto}
 .expaper{background:#fff;border:4px solid var(--sun);border-radius:26px;padding:22px;text-align:center;box-shadow:0 5px 0 var(--line);width:100%}
 .expaper h2{margin:0;font-weight:400;font-size:30px;text-wrap:balance}
@@ -929,7 +929,7 @@ function toggleLevel(k){
   afterLevels();
 }
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
-const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},{k:'idiom',name:'성어',ic:'📜'},{k:'exam',name:'시험',ic:'💯'}];
+const MODES=[{k:'match',name:'짝 맞추기',ic:'🧩'},{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'퀴즈',ic:'🎯'},{k:'write',name:'쓰기',ic:'✏️'},/* 성어는 잠시 숨김. 되살리려면 {k:'idiom',name:'성어',ic:'📜'} 를 다시 넣기 */{k:'exam',name:'급수시험 연습',ic:'💯'}];
 function renderTabs(){
   $('#tabs').replaceChildren(...MODES.map(m=>el('button',{class:'tab',role:'tab','aria-selected':String(S.mode===m.k),onclick:()=>{S.mode=m.k;savePrefs();renderTabs();startMode()}},el('span',{class:'ti','aria-hidden':'true'},m.ic),m.name)));
 }
@@ -1422,6 +1422,7 @@ function moveI(d){
 /* ---------- boot ---------- */
 function start(data){
   if(data&&typeof data==='object')Object.assign(S,data);
+  if(!MODES.some(m=>m.k===S.mode))S.mode='match';
   S.levels=(S.levels||[]).filter(k=>LV.some(l=>l.k===k));if(!S.levels.length)S.levels=['8'];
   $('#stampBtn').onclick=showFriends;
   $('#calBtn').onclick=syncCal;$('#chkBtn').onclick=soundCheck;

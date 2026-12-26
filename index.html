@@ -535,6 +535,24 @@ h1,.ovbox h2,.expaper h2{font-family:var(--title)}
 }
 @media (orientation:landscape) and (min-width:900px) and (max-width:1100px){.chip{padding:5px 8px;font-size:18px}.levels{gap:4px}.ctrl .panel{padding:5px 6px}.chip.rev small{display:none}.dtext{font-size:29px}.side .btn{font-size:20px;padding:10px 14px}.side .count{min-width:80px;font-size:20px}.slot{width:62px;height:62px;font-size:38px}.o6 .opt .s{font-size:36px}}
 .tap{font-size:7cqw}
+/* 시험: 손 가까이의 연필·지우개·되돌리기 */
+.expad{position:absolute;z-index:4;left:max(8px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;width:86px;touch-action:manipulation}
+.padr .expad{left:auto;right:max(8px,env(safe-area-inset-right))}
+.expad button{width:100%;border:3px solid #fff;border-radius:24px;background:#fff;color:var(--ink);font-size:18px;line-height:1.2;padding:0;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.45)}
+.expad i{display:block;font-style:normal;font-family:var(--emoji);font-size:30px;line-height:1.15}
+.expad .sw{padding:4px;background:#E4EAF4}
+.expad .sw span{display:block;padding:9px 0;border-radius:18px;color:var(--muted)}
+.expad .sw .on{background:var(--blue);color:#fff}
+.rubbing .expad .sw .on{background:#FFD23F;color:var(--ink)}
+.rubbing .expad .sw{border-color:#FFD23F}
+.rubbing #exView{box-shadow:inset 0 0 0 7px #FFD23F}
+.expad .un1{padding:9px 0}.expad .un1 i{font-family:var(--body);font-size:52px;line-height:.62;padding-bottom:4px}
+.expad .mv{width:52px;height:44px;font-size:24px;border-radius:16px}
+.expad button:active{transform:translateY(2px)}
+#exRub{position:fixed;z-index:3;border:3px solid var(--ink);background:rgba(255,210,63,.45);border-radius:50%;pointer-events:none}
+/* 좁은 화면: 버튼이 문제 번호를 가리지 않게 시험지를 조금 옮김 */
+@media (max-width:1240px){.expad{width:80px;left:4px}.padr .expad{right:4px}#stage.sheet:has(.expad) #exView{padding-left:26px}#stage.sheet.padr:has(.expad) #exView{padding-left:10px;padding-right:26px}}
+@media (max-width:900px){#stage.sheet:has(.expad) #exView{padding-left:44px}#stage.sheet.padr:has(.expad) #exView{padding-left:10px;padding-right:44px}}
 /* 채점: 정답은 연우 글씨와 겹치지 않는 빈 곳에 */
 .fix{font-size:.95em;line-height:1.15;padding:.1em .25em;border-radius:.25em;background:rgba(255,255,255,.94);color:#C4211F}
 .fix small{display:block;font-size:.7em;font-weight:700;color:#3C3C3C}

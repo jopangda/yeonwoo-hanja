@@ -158,21 +158,42 @@ function exPinch(v){
   const end=e=>{if(g&&e.touches.length<2){g=null;exZoom(exZ,v.clientWidth/2,innerHeight/2)}};
   v.addEventListener('touchend',end);v.addEventListener('touchcancel',end);
 }
+/* 손 가까이에 떠 있는 버튼. 오른손잡이에 맞춰 왼쪽 아래가 기본이고, ⇄로 반대쪽에 옮길 수 있음 */
+function exPad(st){
+  const side=()=>load('hj-exam-side','l')==='r'?'r':'l',place=()=>{st.classList.toggle('padr',side()==='r');mv.setAttribute('aria-label',`버튼을 ${side()==='r'?'왼쪽':'오른쪽'}으로 옮기기`)};
+  const sw=el('button',{class:'sw',onclick:()=>{exTool=exTool==='pen'?'erase':'pen';show()}},
+    el('span',{},el('i',{'aria-hidden':'true'},'✏️'),'연필'),el('span',{},el('i',{'aria-hidden':'true'},'🧽'),'지우개'));
+  const show=()=>{const r=exTool==='erase';st.classList.toggle('rubbing',r);sw.setAttribute('aria-label',r?'지금은 지우개. 누르면 연필로 바뀜':'지금은 연필. 누르면 지우개로 바뀜');sw.children[0].className=r?'':'on';sw.children[1].className=r?'on':''};
+  const mv=el('button',{class:'mv',onclick:()=>{save('hj-exam-side',side()==='r'?'l':'r');place()}},'⇄');
+  show();place();
+  return el('div',{class:'expad',role:'group','aria-label':'쓰기 도구'},sw,el('button',{class:'un1','aria-label':'방금 쓴 획 지우기',onclick:exUndo},el('i',{'aria-hidden':'true'},'↩'),'되돌리기'),mv);
+}
+/* 마지막에 쓴 획부터 하나씩 지움. 다시 열어서 쓴 순서를 모르면 지금 보이는 쪽의 마지막 획. 화면 밖의 획은 먼저 보여 주기만 함 */
+let exHist=[];
+function exUndo(){
+  const v=$('#exView'),pgs=[...v.querySelectorAll('.pg')],b=v.getBoundingClientRect(),has=([p,s])=>(X.ink[p]||[]).includes(s);
+  while(exHist.length&&!has(exHist[exHist.length-1]))exHist.pop();
+  let h=exHist[exHist.length-1];
+  if(!h){const my=b.top+b.height/2,p=pgs.findIndex(q=>q.getBoundingClientRect().bottom>=my),a=X.ink[p]||[];if(a.length)h=[p,a[a.length-1]]}
+  if(!h){note('되돌릴 글씨가 없어요.');return}
+  const [p,s]=h,c=pgs[p].getBoundingClientRect(),xs=s.filter((_,i)=>i%2===0),ys=s.filter((_,i)=>i%2),x=c.left+(Math.min(...xs)+Math.max(...xs))/2*c.width,y=c.top+(Math.min(...ys)+Math.max(...ys))/2*c.width;
+  if(x<b.left||x>b.right||y<b.top||y>b.bottom){v.scrollLeft+=x-(b.left+b.width/2);v.scrollTop+=y-(b.top+b.height/2);note('마지막에 쓴 곳이에요. 한 번 더 누르면 지워져요.');return}
+  X.ink[p]=X.ink[p].filter(t=>t!==s);exHist.pop();exSave();exInk($('canvas',pgs[p]),p);
+}
 function exPaper(){
   const st=$('#stage'),run=X.step==='run';
   st.className='ex sheet';
-  const tool=(k,t)=>el('button',{class:'btn sm','aria-pressed':String(exTool===k),onclick:e=>{exTool=k;[...e.currentTarget.parentElement.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)))}},t);
+  exTool='pen';
   const pages=exPages(exE()),view=el('div',{id:'exView'},...pages);
   exZ=load('hj-exam-z',1);exLast=null;view.style.setProperty('--z',exZ);
   st.replaceChildren(el('div',{class:'exbar2',id:'exBar'},
       exBtn('sm',()=>{exSave();exHome()},'나가기'),
-      run?el('div',{class:'seg'},tool('pen','연필'),tool('erase','지우개')):null,
       run?el('button',{class:'btn sm fing','aria-pressed':String(exFinger),onclick:e=>{exFinger=!exFinger;document.querySelectorAll('#stage .ink').forEach(c=>c.style.touchAction=exFinger?'none':'');e.currentTarget.setAttribute('aria-pressed',String(exFinger));note(exFinger?'손가락으로도 써져요. 넘길 때는 두 손가락으로 밀어요.':'이제 펜으로만 써져요. 손가락으로는 시험지를 넘겨요.')}},'손가락 쓰기'):null,
       el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>view.scrollTo({top:pages[i].offsetTop-6,left:0,behavior:'smooth'}),t))),
       el('div',{class:'seg zm',role:'group','aria-label':'시험지 크기'},exBtn('sm',()=>exZoomBtn(-1),'－ 작게'),el('span',{id:'exZt'},Math.round(exZ*100)+'%'),exBtn('sm',()=>exZoomBtn(1),'＋ 크게')),
       run?el('span',{class:'tm'},'남은 시간 ',el('b',{id:'exTime'},exClock())):el('span',{class:'tm',id:'exRes'}),
       run?exBtn('sm primary',()=>exAsk('시험지를 제출할까요?',exEmpty()||'제출하면 답을 고칠 수 없어요.','제출하기',exGrade),'제출하기'):null),
-    view);
+    view,...(run?[exPad(st),el('div',{id:'exRub','aria-hidden':'true',hidden:true})]:[]));
   exPinch(view);
   pages.forEach((p,i)=>exInk($('canvas',p),i));
   if(!run)exMarks();
@@ -195,30 +216,32 @@ function exInk(cv,p){
   let cur=null,pid=null,rub=false,penAt=0;
   const f=v=>Math.round(v/w*1e4)/1e4,pt=e=>{const b=cv.getBoundingClientRect();return [f(e.clientX-b.left),f(e.clientY-b.top)]};
   const wipe=([x,y])=>{const a=X.ink[p]||[],k=a.filter(s=>{for(let i=0;i<s.length;i+=2){const j=Math.max(0,i-2),dx=s[i]-s[j],dy=s[i+1]-s[j+1],t=Math.max(0,Math.min(1,((x-s[j])*dx+(y-s[j+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(s[j]+t*dx-x,s[j+1]+t*dy-y)<.012/exZ)return false}return true});if(k.length<a.length){X.ink[p]=k;all()}};
+  /* 지우개가 닿는 자리를 동그라미로 보여 줌 */
+  const ring=e=>{const o=$('#exRub');if(!o)return;o.hidden=!e;if(e){const d=2*.012/exZ*w;o.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-d/2}px;top:${e.clientY-d/2}px`}};
   const touches=new Set();
   cv.onpointerdown=e=>{
     if(e.pointerType==='touch'){
       if(!exFinger||performance.now()-penAt<800)return;
       touches.add(e.pointerId);
-      if(touches.size>1){cur=null;pid=null;all();return} /* 두 손가락은 넘기기·확대 */
+      if(touches.size>1){cur=null;pid=null;ring(null);all();return} /* 두 손가락은 넘기기·확대 */
     }else if(e.pointerType==='pen')penAt=performance.now();
     if(e.pointerType==='mouse'&&e.button)return;
     e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
     pid=e.pointerId;rub=exTool==='erase'||(e.buttons&34)>0; /* 펜 옆 버튼·펜 뒤 지우개 */
-    cur=pt(e);if(rub)wipe(cur);else seg(cur,0);
+    cur=pt(e);if(rub){wipe(cur);ring(e)}else seg(cur,0);
   };
   cv.onpointermove=e=>{
     if(!cur||e.pointerId!==pid)return;
     if(e.pointerType==='pen')penAt=performance.now();
     const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],from=cur.length-2;
     (ev.length?ev:[e]).forEach(v=>{const q=pt(v),k=cur.length;if(rub)wipe(q);else if(Math.hypot(q[0]-cur[k-2],q[1]-cur[k-1])>=.0008)cur.push(...q)});
-    if(!rub&&cur.length>from+2)seg(cur,from);
+    if(rub)ring(e);else if(cur.length>from+2)seg(cur,from);
   };
   cv.onpointerup=cv.onpointercancel=e=>{
     touches.delete(e.pointerId);
     if(!cur||e.pointerId!==pid)return;
-    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];all()}
-    cur=null;pid=null;exSave();
+    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];exHist.push([p,cur]);all()}
+    cur=null;pid=null;ring(null);exSave();
   };
   /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */
   cv.style.touchAction=exFinger?'none':'';

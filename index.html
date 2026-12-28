@@ -57,6 +57,7 @@ h1{margin:0;font-size:28px;font-weight:400;letter-spacing:-.5px;text-wrap:balanc
 .ptitle{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .muted{color:var(--muted)}
 .levels{display:flex;flex-wrap:wrap;gap:8px}
+.sysseg{flex:none}.sysseg .btn{padding:4px 12px}
 .chip{border:2px solid var(--lc);background:var(--card);border-radius:999px;padding:6px 14px;font-size:18px;cursor:pointer}
 .chip small{font-size:14px;opacity:.85}
 .chip[aria-pressed="true"]{background:var(--lc);color:var(--lt,#fff)}
@@ -456,7 +457,7 @@ body.ffs-on{overflow:hidden}
   <header class="top">
     <div class="brand">
       <div class="mark" id="mark" aria-hidden="true">🐯</div>
-      <div><h1>연우 한자 카드놀이</h1><small>열두 띠 친구들과 함께 · 어문회 8급~6급 300자</small></div>
+      <div><h1>연우 한자 카드놀이</h1><small id="subTitle">열두 띠 친구들과 함께 · 어문회 8급~6급 300자</small></div>
     </div>
     <div class="tools">
       <button class="stampbox" id="stampBtn" title="친구 모음 보기"><span class="mini-seal" aria-hidden="true">印</span>도장 <b id="stampN">0</b><span class="crown" title="왕관"><span aria-hidden="true">👑</span> 왕관 <b id="crownN">0</b></span></button>
@@ -488,8 +489,9 @@ body.ffs-on{overflow:hidden}
 <script src="config.js"></script>
 <script src="idioms.js"></script>
 <script src="words.js"></script>
+<script src="hanja-jh.js"></script>
 <script>
-const LV=[
+const LV_AW=[
   {k:'8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
   {k:'7b',name:'7급Ⅱ', color:'var(--c7b)', lt:'#fff'},
   {k:'7', name:'7급',  color:'var(--c7)',  lt:'#fff'},
@@ -798,27 +800,58 @@ const RAW={
 黃|누를|황|💛|노란색
 訓|가르칠|훈|🦉|말(言)로 가르쳐요, 훈장님`
 };
-const ALL=[];
-LV.forEach(l=>RAW[l.k].trim().split('\n').forEach(line=>{
+/* 한자교육진흥회(한자실력급수) 8급~3급: 선정한자 1,301자 (hanja-jh.js) */
+const LV_JH=[
+  {k:'j8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
+  {k:'j7', name:'7급',  color:'var(--c7b)', lt:'#fff'},
+  {k:'j6', name:'6급',  color:'var(--c7)',  lt:'#fff'},
+  {k:'j5b',name:'준5급',color:'var(--c6b)', lt:'#fff'},
+  {k:'j5', name:'5급',  color:'var(--c6)',  lt:'#fff'},
+  {k:'j4b',name:'준4급',color:'#FFB37A',    lt:'var(--ink)'},
+  {k:'j4', name:'4급',  color:'#6FD6DF',    lt:'var(--ink)'},
+  {k:'j3b',name:'준3급',color:'#D7B49E',    lt:'var(--ink)'},
+  {k:'j3', name:'3급',  color:'#9AA6E8',    lt:'var(--ink)'},
+];
+const SYS={aw:{name:'어문회',lv:LV_AW,sub:'어문회 8급~6급'},jh:{name:'진흥회',lv:LV_JH,sub:'진흥회 8급~3급'}};
+const LV=[];          /* 지금 고른 시험의 급수 (어문회 / 진흥회) */
+const ALL=[];         /* 지금 고른 시험에 들어가는 글자 */
+const ALL_FULL=[];    /* 두 시험의 글자 전부 */
+const FULL={};
+LV_AW.forEach(l=>RAW[l.k].trim().split('\n').forEach(line=>{
   const [h,hun,eum,emo,hint]=line.split('|');
-  ALL.push({id:h,h,hun,eum,emo,hint,lv:l.k,lvName:l.name,color:l.color,lt:l.lt});
+  const c={id:h,h,hun,eum,emo,hint,lvA:l.k,lvJ:null};ALL_FULL.push(c);FULL[h]=c;
 }));
+String(window.JH_RAW||'').trim().split('\n').filter(Boolean).forEach(line=>{
+  const [h,hun,eum,k,hint]=line.split('|');
+  if(FULL[h]){FULL[h].lvJ=k;return}
+  const c={id:h,h,hun,eum,emo:'📗',hint:hint||'',lvA:null,lvJ:k};ALL_FULL.push(c);FULL[h]=c;
+});
+const sysHooks=[];
+function applySys(){
+  const sys=SYS[S.sys]?S.sys:'aw';S.sys=sys;
+  LV.splice(0,LV.length,...SYS[sys].lv);ALL.length=0;
+  ALL_FULL.forEach(c=>{const k=sys==='jh'?c.lvJ:c.lvA,l=k&&LV.find(x=>x.k===k);
+    if(!l){c.lv=null;return}
+    c.lv=k;c.lvName=l.name;c.color=l.color;c.lt=l.lt;ALL.push(c)});
+  sysHooks.forEach(f=>f());
+}
 
 const OFF={"校":["木",10,"학교 교"],"敎":["攴",11,"가르칠 교"],"九":["乙",2,"아홉 구"],"國":["囗",11,"나라 국"],"軍":["車",9,"군사 군"],"金":["金",8,"쇠 금 · 성(姓) 김"],"南":["十",9,"남녘 남"],"女":["女",3,"계집 녀"],"年":["干",6,"해 년"],"大":["大",3,"큰 대"],"東":["木",8,"동녘 동"],"六":["八",4,"여섯 륙"],"萬":["艸",13,"일만 만"],"母":["毋",5,"어미 모"],"木":["木",4,"나무 목"],"門":["門",8,"문 문"],"民":["氏",5,"백성 민"],"白":["白",5,"흰 백"],"父":["父",4,"아비 부"],"北":["匕",5,"북녘 북 · 달아날 배"],"四":["囗",5,"넉 사"],"山":["山",3,"메 산"],"三":["一",3,"석 삼"],"生":["生",5,"날 생"],"西":["襾",6,"서녘 서"],"先":["儿",6,"먼저 선"],"小":["小",3,"작을 소"],"水":["水",4,"물 수"],"室":["宀",9,"집 실"],"十":["十",2,"열 십"],"五":["二",4,"다섯 오"],"王":["玉",4,"임금 왕"],"外":["夕",5,"바깥 외"],"月":["月",4,"달 월"],"二":["二",2,"두 이"],"人":["人",2,"사람 인"],"一":["一",1,"한 일"],"日":["日",4,"날 일"],"長":["長",8,"긴 장"],"弟":["弓",7,"아우 제"],"中":["丨",4,"가운데 중"],"靑":["靑",8,"푸를 청"],"寸":["寸",3,"마디 촌"],"七":["一",2,"일곱 칠"],"土":["土",3,"흙 토"],"八":["八",2,"여덟 팔"],"學":["子",16,"배울 학"],"韓":["韋",17,"한국/나라 한"],"兄":["儿",5,"형 형"],"火":["火",4,"불 화"],"家":["宀",10,"집 가"],"間":["門",12,"사이 간"],"江":["水",6,"강 강"],"車":["車",7,"수레 거 · 수레 차"],"空":["穴",8,"빌 공"],"工":["工",3,"장인 공"],"記":["言",10,"기록할 기"],"氣":["气",10,"기운 기"],"男":["田",7,"사내 남"],"內":["入",4,"안 내"],"農":["辰",13,"농사 농"],"答":["竹",12,"대답 답"],"道":["辵",13,"길 도"],"動":["力",11,"움직일 동"],"力":["力",2,"힘 력"],"立":["立",5,"설 립"],"每":["毋",7,"매양 매"],"名":["口",6,"이름 명"],"物":["牛",8,"물건 물"],"方":["方",4,"모 방"],"不":["一",4,"아닐 불"],"事":["亅",8,"일 사"],"上":["一",3,"윗 상"],"姓":["女",8,"성 성"],"世":["一",5,"인간 세"],"手":["手",4,"손 수"],"時":["日",10,"때 시"],"市":["巾",5,"저자 시"],"食":["食",9,"밥/먹을 식"],"安":["宀",6,"편안 안"],"午":["十",4,"낮 오"],"右":["口",5,"오를/오른(쪽) 우"],"子":["子",3,"아들 자"],"自":["自",6,"스스로 자"],"場":["土",12,"마당 장"],"電":["雨",13,"번개 전"],"前":["刀",9,"앞 전"],"全":["入",6,"온전 전"],"正":["止",5,"바를 정"],"足":["足",7,"발 족"],"左":["工",5,"왼 좌"],"直":["目",8,"곧을 직"],"平":["干",5,"평평할 평"],"下":["一",3,"아래 하"],"漢":["水",14,"한수/한나라 한"],"海":["水",10,"바다 해"],"話":["言",13,"말씀 화"],"活":["水",9,"살 활"],"孝":["子",7,"효도 효"],"後":["彳",9,"뒤 후"],"歌":["欠",14,"노래 가"],"口":["口",3,"입 구"],"旗":["方",14,"기 기"],"冬":["冫",5,"겨울 동"],"同":["口",6,"한가지 동"],"洞":["水",9,"골 동 · 밝을 통"],"登":["癶",12,"오를 등"],"來":["人",8,"올 래"],"老":["老",6,"늙을 로"],"里":["里",7,"마을 리"],"林":["木",8,"수풀 림"],"面":["面",9,"낯 면"],"命":["口",8,"목숨 명"],"文":["文",4,"글월 문"],"問":["口",11,"물을 문"],"百":["白",6,"일백 백"],"夫":["大",4,"지아비 부"],"算":["竹",14,"셈 산"],"色":["色",6,"빛 색"],"夕":["夕",3,"저녁 석"],"少":["小",4,"적을 소"],"所":["戶",8,"바 소"],"數":["攴",15,"셈 수"],"植":["木",12,"심을 식"],"心":["心",4,"마음 심"],"語":["言",14,"말씀 어"],"然":["火",12,"그럴 연"],"有":["月",6,"있을 유"],"育":["肉",8,"기를 육"],"邑":["邑",7,"고을 읍"],"入":["入",2,"들 입"],"字":["子",6,"글자 자"],"祖":["示",10,"할아비 조"],"主":["丶",5,"임금/주인 주"],"住":["人",7,"살 주"],"重":["里",9,"무거울 중"],"地":["土",6,"따 지"],"紙":["糸",10,"종이 지"],"千":["十",3,"일천 천"],"天":["大",4,"하늘 천"],"川":["巛",3,"내 천"],"草":["艸",10,"풀 초"],"村":["木",7,"마을 촌"],"秋":["禾",9,"가을 추"],"春":["日",9,"봄 춘"],"出":["凵",5,"날 출"],"便":["人",9,"편할 편 · 똥오줌 변"],"夏":["夊",10,"여름 하"],"花":["艸",8,"꽃 화"],"休":["人",6,"쉴 휴"],"各":["口",6,"각각 각"],"角":["角",7,"뿔 각"],"界":["田",9,"지경 계"],"計":["言",9,"셀 계"],"高":["高",10,"높을 고"],"公":["八",4,"공평할 공"],"共":["八",6,"한가지 공"],"功":["力",5,"공 공"],"果":["木",8,"실과 과"],"科":["禾",9,"과목 과"],"光":["儿",6,"빛 광"],"球":["玉",11,"공 구"],"今":["人",4,"이제 금"],"急":["心",9,"급할 급"],"短":["矢",12,"짧을 단"],"堂":["土",11,"집 당"],"代":["人",5,"대신할 대"],"對":["寸",14,"대할 대"],"圖":["囗",14,"그림 도"],"讀":["言",22,"읽을 독 · 구절 두"],"童":["立",12,"아이 동"],"等":["竹",12,"무리 등"],"樂":["木",15,"즐길 락 · 노래 악 · 좋아할 요"],"理":["玉",11,"다스릴 리"],"利":["刀",7,"이할 리"],"明":["日",8,"밝을 명"],"聞":["耳",14,"들을 문"],"半":["十",5,"반(半) 반"],"反":["又",4,"돌이킬/돌아올 반"],"班":["玉",10,"나눌 반"],"發":["癶",12,"필 발"],"放":["攴",8,"놓을 방"],"部":["邑",11,"떼 부"],"分":["刀",4,"나눌 분"],"社":["示",8,"모일 사"],"書":["曰",10,"글 서"],"線":["糸",15,"줄 선"],"雪":["雨",11,"눈 설"],"成":["戈",7,"이룰 성"],"省":["目",9,"살필 성 · 덜 생"],"消":["水",10,"사라질 소"],"術":["行",11,"재주 술"],"始":["女",8,"비로소 시"],"神":["示",10,"귀신 신"],"身":["身",7,"몸 신"],"信":["人",9,"믿을 신"],"新":["斤",13,"새 신"],"弱":["弓",10,"약할 약"],"藥":["艸",19,"약 약"],"業":["木",13,"업 업"],"勇":["力",9,"날랠 용"],"用":["用",5,"쓸 용"],"運":["辵",13,"옮길 운"],"音":["音",9,"소리 음"],"飮":["食",13,"마실 음"],"意":["心",13,"뜻 의"],"作":["人",7,"지을 작"],"昨":["日",9,"어제 작"],"才":["手",3,"재주 재"],"戰":["戈",16,"싸움 전"],"庭":["广",10,"뜰 정"],"第":["竹",11,"차례 제"],"題":["頁",18,"제목 제"],"注":["水",8,"부을 주"],"集":["隹",12,"모을 집"],"窓":["穴",11,"창 창"],"淸":["水",11,"맑을 청"],"體":["骨",23,"몸 체"],"表":["衣",8,"겉 표"],"風":["風",9,"바람 풍"],"幸":["干",8,"다행 행"],"現":["玉",11,"나타날 현"],"形":["彡",7,"모양 형"],"和":["口",8,"화할 화"],"會":["曰",13,"모일 회"],"感":["心",13,"느낄 감"],"強":["弓",11,"강할 강"],"開":["門",12,"열 개"],"京":["亠",8,"서울 경"],"古":["口",5,"예 고"],"苦":["艸",9,"쓸 고"],"交":["亠",6,"사귈 교"],"區":["匸",11,"구분할/지경 구"],"郡":["邑",10,"고을 군"],"近":["辵",8,"가까울 근"],"根":["木",10,"뿌리 근"],"級":["糸",10,"등급 급"],"多":["夕",6,"많을 다"],"待":["彳",9,"기다릴 대"],"度":["广",9,"법도 도 · 헤아릴 탁"],"頭":["頁",16,"머리 두"],"例":["人",8,"법식 례"],"禮":["示",18,"예도 례"],"路":["足",13,"길 로"],"綠":["糸",14,"푸를 록"],"李":["木",7,"오얏/성(姓) 리"],"目":["目",5,"눈 목"],"米":["米",6,"쌀 미"],"美":["羊",9,"아름다울 미"],"朴":["木",6,"성(姓) 박"],"番":["田",12,"차례 번"],"別":["刀",7,"다를/나눌 별"],"病":["疒",10,"병 병"],"服":["月",8,"옷 복"],"本":["木",5,"근본 본"],"死":["歹",6,"죽을 사"],"使":["人",8,"하여금/부릴 사"],"石":["石",5,"돌 석"],"席":["巾",10,"자리 석"],"速":["辵",11,"빠를 속"],"孫":["子",10,"손자 손"],"樹":["木",16,"나무 수"],"習":["羽",11,"익힐 습"],"勝":["力",12,"이길 승"],"式":["弋",6,"법 식"],"失":["大",5,"잃을 실"],"愛":["心",13,"사랑 애"],"野":["里",11,"들 야"],"夜":["夕",8,"밤 야"],"洋":["水",9,"큰바다 양"],"陽":["阜",12,"볕 양"],"言":["言",7,"말씀 언"],"永":["水",5,"길 영"],"英":["艸",9,"꽃부리 영"],"溫":["水",13,"따뜻할 온"],"園":["囗",13,"동산 원"],"遠":["辵",14,"멀 원"],"油":["水",8,"기름 유"],"由":["田",5,"말미암을 유"],"銀":["金",14,"은 은"],"衣":["衣",6,"옷 의"],"醫":["酉",18,"의원 의"],"者":["老",9,"놈 자"],"章":["立",11,"글 장"],"在":["土",6,"있을 재"],"定":["宀",8,"정할 정"],"朝":["月",12,"아침 조"],"族":["方",11,"겨레 족"],"晝":["日",11,"낮 주"],"親":["見",16,"친할 친"],"太":["大",4,"클 태"],"通":["辵",11,"통할 통"],"特":["牛",10,"특별할 특"],"合":["口",6,"합할 합"],"行":["行",6,"다닐 행 · 항렬 항"],"向":["口",6,"향할 향"],"號":["虍",13,"이름 호"],"畫":["田",12,"그림 화 · 그을 획(劃)"],"黃":["黃",12,"누를 황"],"訓":["言",10,"가르칠 훈"]};
-ALL.forEach(c=>{const o=OFF[c.h]||['',0,''];c.rad=o[0];c.tot=o[1];c.full=o[2]});
+ALL_FULL.forEach(c=>{const o=OFF[c.h]||['',0,''];c.rad=o[0];c.tot=o[1];c.full=o[2]||`${c.hun} ${c.eum}`});
 
 /* ---------- state & storage ---------- */
 function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='hj-stamps'||k==='hj-known'||k==='hj-wrong'||k==='hj-idiom')touchState()}
 var stateReady=false,stT=null,stDirty=false;
-const S=Object.assign({mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
+const S=Object.assign({sys:'aw',mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
+applySys();
 let stamps=load('hj-stamps',0);
 let known=new Set(load('hj-known',[]));
 let wrong=load('hj-wrong',{});
 S.review=false;
 const FRIENDS=[['🐭','쥐','子'],['🐮','소','丑'],['🐯','호랑이','寅'],['🐰','토끼','卯'],['🐲','용','辰'],['🐍','뱀','巳'],['🐴','말','午'],['🐑','양','未'],['🐵','원숭이','申'],['🐔','닭','酉'],['🐶','개','戌'],['🐷','돼지','亥'],['🐢','거북이',''],['🐦','제비',''],['🐸','청개구리',''],['🦌','사슴',''],['🧚','선녀',''],['👹','도깨비',''],['🌞','해님',''],['🌙','달님','']];
 const frName=f=>f[1]+(f[2]?' '+f[2]:'');
-function savePrefs(){save('hj-prefs',{igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
+function savePrefs(){save('hj-prefs',{sys:S.sys,igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -887,7 +920,7 @@ function speakText(text,tryNo=0){
     setTimeout(()=>{if(!started&&uttKeep===u&&tryNo<2){try{speechSynthesis.cancel()}catch(e){}setTimeout(()=>speakText(text,tryNo+1),120)}},1600);
   }catch(e){spErr=String(e)}
 }
-function speak(c){if(S.voice)speakText(say(c))}
+function speak(c){if(S.voice)speakText(say(c).replace(/\//g,', '))}
 function soundCheck(){
   spoke=false;spErr='';const a=ac();
   [523,659,784,1047].forEach((f,i)=>{try{const t=a.currentTime+.05+i*.15,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.32)}catch(e){}});
@@ -911,12 +944,14 @@ function burst(x,y,n=10){
 /* ---------- chrome ---------- */
 function renderLevels(){
   const allOn=S.levels.length===LV.length;
-  $('#levels').replaceChildren(
+  const sw=el('div',{class:'seg sysseg',role:'group','aria-label':'시험 고르기'},...Object.entries(SYS).map(([k,v])=>el('button',{class:'btn sm','aria-pressed':String(S.sys===k),onclick:()=>setSys(k)},v.name)));
+  $('#subTitle').textContent=`열두 띠 친구들과 함께 · ${SYS[S.sys].sub} ${ALL.length.toLocaleString()}자`;
+  $('#levels').replaceChildren(sw,
     ...LV.map(l=>{
       const n=ALL.filter(c=>c.lv===l.k).length;
       return el('button',{class:'chip',style:`--lc:${l.color};--lt:${l.lt}`,'aria-pressed':String(S.levels.includes(l.k)),onclick:()=>toggleLevel(l.k)},l.name,' ',el('small',{},n+'자'));
     }),
-    el('button',{class:'chip all',style:'--lc:var(--ink)',onclick:()=>{S.levels=allOn?['8']:LV.map(l=>l.k);afterLevels()}},allOn?'8급만 보기':'전부 섞기'),
+    el('button',{class:'chip all',style:'--lc:var(--ink)',onclick:()=>{S.levels=allOn?[LV[0].k]:LV.map(l=>l.k);afterLevels()}},allOn?LV[0].name+'만 보기':'전부 섞기'),
     el('button',{class:'chip rev','aria-pressed':String(S.review),onclick:()=>{S.review=!S.review;renderLevels();startMode()}},'자주 틀리는 글자 ',el('small',{},wrongList().length+'자'))
   );
   $('#poolInfo').textContent=S.review?`틀린 글자 ${pool().length}자 복습 중`:`지금 ${pool().length}자로 놀아요`;
@@ -927,6 +962,7 @@ function toggleLevel(k){
   afterLevels();
 }
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
+function setSys(k){if(S.sys===k)return;S.sys=k;applySys();S.levels=[LV[0].k];afterLevels()}
 /* 어문회 시험에 맞춰 정리: 짝 맞추기·성어는 숨김 (코드와 진도는 남겨 둠) */
 const MODES=[{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'훈음 퀴즈',ic:'🎯'},{k:'word',name:'한자어',ic:'💬'},{k:'exam',name:'시험 문제',ic:'📝'},{k:'write',name:'쓰기',ic:'✏️'}];
 if(S.mode==='idiom')S.mode='word';
@@ -1272,7 +1308,7 @@ function drawFlash(){
     onclick:()=>{F.flip=!F.flip;card.classList.toggle('open',F.flip);card.setAttribute('aria-label',F.flip?`${c.h} ${say(c)}. ${c.hint}`:`${c.h}. 눌러서 뒤집기`);sfx.flip();if(F.flip)speak(c)}},
     el('div',{class:'inner'},
       el('div',{class:'face a fa'},el('span',{class:'tag'},c.lvName),wrong[c.id]?el('span',{class:'kn',style:'color:var(--seal)'},`틀림 ${wrong[c.id]}번`):known.has(c.id)?el('span',{class:'kn'},'알아요 ✓'):null,el('span',{class:'h'},c.h),el('span',{class:'tap muted'},'눌러서 뒤집기')),
-      el('div',{class:'face b fb'},el('span',{class:'tag'},c.lvName),el('span',{class:'e'},c.emo),el('span',{class:'t'},say(c)),el('span',{class:'hs'},c.h),el('span',{class:'meta'},`부수 ${c.rad} · 모두 ${c.tot}획`),c.full&&c.full!==say(c)?el('span',{class:'meta'},c.full):null,el('span',{class:'hint'},c.hint))));
+      el('div',{class:'face b fb'},el('span',{class:'tag'},c.lvName),el('span',{class:'e'},c.emo),el('span',{class:'t'},say(c)),el('span',{class:'hs'},c.h),c.tot?el('span',{class:'meta'},`부수 ${c.rad} · 모두 ${c.tot}획`):null,c.full&&c.full!==say(c)?el('span',{class:'meta'},c.full):null,el('span',{class:'hint'},c.hint))));
   const mark=el('div',{class:'fmark'},
     el('button',{class:'btn ok',onclick:()=>{known.add(c.id);save('hj-known',[...known]);hit(c);sfx.good();moveF(1)}},'알아요 ✓'),
     el('button',{class:'btn',onclick:()=>{known.delete(c.id);save('hj-known',[...known]);miss(c);moveF(1)}},'또 볼래요'),
@@ -1357,12 +1393,14 @@ function endQuiz(){
 
 /* ---------- 문장 속 한자어 ---------- */
 /* 한자 시험처럼 문장 안에 한자어를 넣고, 읽기·뜻·한자를 고르게 해요 */
-const LVI=k=>LV.findIndex(l=>l.k===k);
-const CH=Object.fromEntries(ALL.map(c=>[c.h,c]));
+const LVI=k=>{const i=LV.findIndex(l=>l.k===k);return i<0?99:i};
+const CH=FULL;
 const WORDS=String(window.WORD_RAW||'').trim().split('\n').filter(Boolean).map(line=>{
   const [h,r,m,sen]=line.split('|');const cs=[...h].map(x=>CH[x]);
-  return {h,r,m,sen,cs,lv:Math.max(...cs.map(c=>c?LVI(c.lv):9))};
+  return {h,r,m,sen,cs,lv:Math.max(...cs.map(c=>c?LVI(c.lv):99))};
 }).filter(w=>w.cs.every(Boolean));
+const wordLv=x=>Math.max(...x.cs.map(c=>LVI(c.lv)));
+sysHooks.push(()=>WORDS.forEach(w=>w.lv=wordLv(w)));
 function wordPool(){
   if(S.review){const wr=new Set(wrongList().map(c=>c.h));const p=WORDS.filter(w=>w.cs.some(c=>wr.has(c.h)));if(p.length>=4)return p}
   const top=Math.max(...S.levels.map(LVI)),sel=new Set(S.levels);
@@ -1456,6 +1494,7 @@ const FOUR=(()=>{const out=[],seen=new Set();
   WORDS.filter(w=>w.h.length===4).forEach(w=>out.push({h:w.h,r:w.r,m:w.m}));
   return out.filter(x=>!seen.has(x.h)&&seen.add(x.h)&&[...x.h].every(c=>CH[c])).map(x=>({...x,cs:[...x.h].map(c=>CH[c]),lv:Math.max(...[...x.h].map(c=>LVI(CH[c].lv)))}));
 })();
+sysHooks.push(()=>FOUR.forEach(f=>f.lv=wordLv(f)));
 let EX=null;
 const josaWa=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171&&c%28?'과':'와'};
 const okStroke=c=>window.STROKES&&window.STROKES[c.h]&&window.STROKES[c.h].strokes.length===c.tot;
@@ -1553,7 +1592,7 @@ function newWrite(){
   loadHW().then(()=>{
     if(S.mode!=='write')return;
     const okW=c=>window.STROKES&&window.STROKES[c.h]&&window.STROKES[c.h].strokes.length===c.tot;
-    const p=pool().filter(okW);W.skip=pool().filter(c=>!okW(c)).map(c=>c.h);
+    const p=pool().filter(okW);W.skip=pool().filter(c=>!okW(c)).map(c=>c.h);if(W.skip.length>24)W.skip=[`${W.skip.slice(0,12).join(' ')} 외 ${W.skip.length-12}자`];
     W.list=shuffle(p);drawWrite();
   },()=>{hwReady=null;if(S.mode==='write')$('#stage').replaceChildren(el('div',{class:'empty'},'획순 자료를 불러오지 못했어요. 페이지를 새로 고쳐 주세요.'))});
 }
@@ -1573,7 +1612,7 @@ function drawWrite(){
     el('div',{class:'winfo'},el('span',{class:'e'},c.emo),el('span',{class:'t'},say(c)),el('span',{class:'muted'},`${c.lvName} · 부수 ${c.rad} · 모두 ${n}획`),stat),
     el('div',{class:'row center'},el('button',{class:'btn',onclick:drawWrite},'다시'),el('button',{class:'btn',onclick:()=>speak(c)},'소리 듣기')),
     el('div',{class:'row center'},el('button',{class:'btn',onclick:()=>moveW(-1)},'◀ 이전'),el('span',{class:'count'},`${W.i+1} / ${W.list.length}`),el('button',{class:'btn primary',onclick:()=>moveW(1)},'다음 ▶')));
-  $('#stage').replaceChildren(opts,box,side,...(W.skip&&W.skip.length?[el('p',{class:'wnote'},`어문회 획수와 같은 획순 자료가 없어 쓰기에서 뺀 글자: ${W.skip.join(' ')} (교재로 연습해 주세요)`)]:[]));
+  $('#stage').replaceChildren(opts,box,side,...(W.skip&&W.skip.length?[el('p',{class:'wnote'},`획순 자료가 없어 쓰기에서 뺀 글자: ${W.skip.join(' ')} (교재로 연습해 주세요)`)]:[]));
   let w;
   try{
     w=HanziWriter.create(box,c.h,{width:size,height:size,padding:Math.round(size*.07),showCharacter:false,showOutline:W.mode!=='blind',
@@ -1664,7 +1703,7 @@ function moveI(d){
 /* ---------- boot ---------- */
 function start(data){
   if(data&&typeof data==='object')Object.assign(S,data);
-  S.levels=(S.levels||[]).filter(k=>LV.some(l=>l.k===k));if(!S.levels.length)S.levels=['8'];
+  applySys();S.levels=(S.levels||[]).filter(k=>LV.some(l=>l.k===k));if(!S.levels.length)S.levels=[LV[0].k];
   $('#stampBtn').onclick=showFriends;
   $('#calBtn').onclick=syncCal;$('#chkBtn').onclick=soundCheck;
   {const fb=$('#fsBtn'),de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen;

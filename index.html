@@ -368,6 +368,12 @@ body.ffs-on{overflow:hidden}
 .xstep b{font-weight:700}
 .xfb{align-items:flex-start}
 @media (max-width:600px){.xh{font-size:60px}.xfour .xh{font-size:46px}.bslot{width:56px;height:56px;font-size:26px}#stage.q .btiles .btile,.btiles .btile{min-height:60px;font-size:24px}}
+/* ---- 진흥회 모의시험 ---- */
+.xk{font-size:44px;font-weight:700;margin:10px 0;text-align:center;word-break:keep-all}
+.xw{font-size:80px}
+.wsen.solo .wd.wh{font-size:2.2em}
+.xopts.long .wo{font-size:20px;line-height:1.3}
+#stage.q .xopts.num .opt .wo{font-size:30px}
 /* ---- 왕관 5개 선물 팝업 ---- */
 .giftbox .gcrowns{font-family:var(--emoji);font-size:34px;letter-spacing:2px}
 .gdad{position:relative;margin:6px 0}
@@ -481,7 +487,7 @@ body.ffs-on{overflow:hidden}
   <nav class="tabs" id="tabs" role="tablist" aria-label="놀이 고르기"></nav>
   </div>
   <main id="stage"></main>
-  <p class="foot muted">급수·훈음·부수·획수는 한국어문회 배정한자 자료와 대조했어요. 그림과 힌트는 기억을 돕는 이야기라 실제 글자 유래와 다를 수 있어요.</p>
+  <p class="foot muted">진흥회 급수·훈음·교과서 한자어는 한국한자실력평가원 공식 자료(2026)에서, 어문회 급수·부수·획수는 한국어문회 배정한자 자료에서 가져왔어요. 그림과 힌트는 기억을 돕는 이야기라 실제 글자 유래와 다를 수 있어요.</p>
 </div>
 <div id="toast" aria-live="polite"></div>
 <div id="ov"></div>
@@ -490,6 +496,7 @@ body.ffs-on{overflow:hidden}
 <script src="idioms.js"></script>
 <script src="words.js"></script>
 <script src="hanja-jh.js"></script>
+<script src="tbwords.js"></script>
 <script>
 const LV_AW=[
   {k:'8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
@@ -843,7 +850,7 @@ ALL_FULL.forEach(c=>{const o=OFF[c.h]||['',0,''];c.rad=o[0];c.tot=o[1];c.full=o[
 function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='hj-stamps'||k==='hj-known'||k==='hj-wrong'||k==='hj-idiom')touchState()}
 var stateReady=false,stT=null,stDirty=false;
-const S=Object.assign({sys:'aw',mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
+const S=Object.assign({sys:'jh',examFull:false,mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
 applySys();
 let stamps=load('hj-stamps',0);
 let known=new Set(load('hj-known',[]));
@@ -851,7 +858,7 @@ let wrong=load('hj-wrong',{});
 S.review=false;
 const FRIENDS=[['🐭','쥐','子'],['🐮','소','丑'],['🐯','호랑이','寅'],['🐰','토끼','卯'],['🐲','용','辰'],['🐍','뱀','巳'],['🐴','말','午'],['🐑','양','未'],['🐵','원숭이','申'],['🐔','닭','酉'],['🐶','개','戌'],['🐷','돼지','亥'],['🐢','거북이',''],['🐦','제비',''],['🐸','청개구리',''],['🦌','사슴',''],['🧚','선녀',''],['👹','도깨비',''],['🌞','해님',''],['🌙','달님','']];
 const frName=f=>f[1]+(f[2]?' '+f[2]:'');
-function savePrefs(){save('hj-prefs',{sys:S.sys,igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
+function savePrefs(){save('hj-prefs',{sys:S.sys,examFull:S.examFull,igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -964,7 +971,7 @@ function toggleLevel(k){
 function afterLevels(){S.review=false;renderLevels();savePrefs();startMode()}
 function setSys(k){if(S.sys===k)return;S.sys=k;applySys();S.levels=[LV[0].k];afterLevels()}
 /* 어문회 시험에 맞춰 정리: 짝 맞추기·성어는 숨김 (코드와 진도는 남겨 둠) */
-const MODES=[{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'훈음 퀴즈',ic:'🎯'},{k:'word',name:'한자어',ic:'💬'},{k:'exam',name:'시험 문제',ic:'📝'},{k:'write',name:'쓰기',ic:'✏️'}];
+const MODES=[{k:'flash',name:'카드 공부',ic:'📖'},{k:'quiz',name:'훈음 퀴즈',ic:'🎯'},{k:'word',name:'한자어',ic:'💬'},{k:'exam',name:'모의시험',ic:'📝'},{k:'write',name:'쓰기',ic:'✏️'}];
 if(S.mode==='idiom')S.mode='word';
 if(!MODES.some(m=>m.k===S.mode))S.mode='quiz'; /* 성어는 아직 어려워서 문장 속 한자어 놀이로 바꿈 (성어 코드는 남겨 둠) */
 function renderTabs(){
@@ -1399,19 +1406,26 @@ const WORDS=String(window.WORD_RAW||'').trim().split('\n').filter(Boolean).map(l
   const [h,r,m,sen]=line.split('|');const cs=[...h].map(x=>CH[x]);
   return {h,r,m,sen,cs,lv:Math.max(...cs.map(c=>c?LVI(c.lv):99))};
 }).filter(w=>w.cs.every(Boolean));
-const wordLv=x=>Math.max(...x.cs.map(c=>LVI(c.lv)));
+/* 진흥회 교과서 한자어: 문장 없이 낱말만 (뜻은 8급~준5급만) */
+String(window.TB_RAW||'').trim().split('\n').filter(Boolean).forEach(line=>{
+  const [h,r,g,m]=line.split('|');if(WORDS.some(w=>w.h===h))return;
+  WORDS.push({h,r,m:m||'',sen:null,g,tb:true,cs:[...h].map(x=>CH[x]||null),lv:99});
+});
+const wordLv=x=>x.tb?(S.sys==='jh'?LVI(x.g):99):Math.max(...x.cs.map(c=>c?LVI(c.lv):99));
+const kcs=w=>w.cs.filter(Boolean);
+WORDS.forEach(w=>w.lv=wordLv(w));
 sysHooks.push(()=>WORDS.forEach(w=>w.lv=wordLv(w)));
 function wordPool(){
-  if(S.review){const wr=new Set(wrongList().map(c=>c.h));const p=WORDS.filter(w=>w.cs.some(c=>wr.has(c.h)));if(p.length>=4)return p}
+  if(S.review){const wr=new Set(wrongList().map(c=>c.h));const p=WORDS.filter(w=>w.lv<99&&kcs(w).some(c=>wr.has(c.h)));if(p.length>=4)return p}
   const top=Math.max(...S.levels.map(LVI)),sel=new Set(S.levels);
-  const all=WORDS.filter(w=>w.lv<=top),p=all.filter(w=>w.cs.some(c=>sel.has(c.lv)));
+  const all=WORDS.filter(w=>w.lv<=top),p=all.filter(w=>w.tb?sel.has(w.g):kcs(w).some(c=>sel.has(c.lv)));
   return p.length>=4?p:all;
 }
 let WQ=null;
 const WTYPES=['eum','build','mean','pick'];
 function wDistract(w,key,p){
-  const same=w2=>w2.h!==w.h&&w2[key]!==w[key];
-  const share=shuffle(p.filter(x=>same(x)&&x.cs.some(c=>w.h.includes(c.h))));
+  const same=w2=>w2.h!==w.h&&w2[key]&&w2[key]!==w[key];
+  const share=shuffle(p.filter(x=>same(x)&&kcs(x).some(c=>w.h.includes(c.h))));
   const len=shuffle(p.filter(x=>same(x)&&x.h.length===w.h.length));
   const any=shuffle(WORDS.filter(same));
   const out=[];
@@ -1424,33 +1438,36 @@ function newWord(){
   if(!p.length){$('#stage').replaceChildren(el('div',{class:'empty'},'고른 급수에 맞는 한자어가 아직 없어요.'));return}
   const key={eum:'r',mean:'m',pick:'h'};
   const off=Math.random()*4|0;
-  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map((w,i)=>{const type=WTYPES[(i+off)%4];return type==='build'?{w,type,tiles:buildTiles(w),got:[],res:null,hint:false}:{w,type,opts:shuffle([w[key[type]],...wDistract(w,key[type],p)]),res:null,hint:false}});
+  const qs=shuffle(p).slice(0,Math.min(10,p.length)).map((w,i)=>{let type=WTYPES[(i+off)%4];if(type==='mean'&&!w.m)type='eum';return type==='build'?{w,type,tiles:buildTiles(w),got:[],res:null,hint:false}:{w,type,opts:shuffle([w[key[type]],...wDistract(w,key[type],p)]),res:null,hint:false}});
   WQ={qs,i:0,right:0};drawWord();
 }
 /* 직접 쓰는 시험에 대비: 소리 조각을 순서대로 눌러 읽기를 완성 */
 function buildTiles(w){
   const need=[...w.r],bag=new Set(need),eums=shuffle([...new Set(ALL.map(c=>c.eum))]);
-  w.cs.forEach(c=>{const o=ALL.filter(x=>x.hun===c.hun&&x.eum!==c.eum);o.forEach(x=>bag.size<need.length+4&&bag.add(x.eum))});
+  kcs(w).forEach(c=>{const o=ALL.filter(x=>x.hun===c.hun&&x.eum!==c.eum);o.forEach(x=>bag.size<need.length+4&&bag.add(x.eum))});
   for(const e of eums){if(bag.size>=Math.max(6,need.length+4))break;bag.add(e)}
   return shuffle([...need,...[...bag].filter(e=>!need.includes(e))]);
 }
 function sentEl(w,show){
+  if(!w.sen)return el('p',{class:'wsen solo'},el('span',{class:'wd'+(show==='h'?' wh':'')},show==='h'?w.h:w.r));
   const [a,b]=w.sen.split('{}');
   return el('p',{class:'wsen'},a,el('span',{class:'wd'+(show==='h'?' wh':'')},show==='h'?w.h:w.r),b);
 }
 function charChips(w,withEum=true){
   return el('div',{class:'wchips'},...w.cs.map((c,i)=>{const syl=[...w.r][i];
+    if(!c)return /[가-힣]/.test(w.h[i])?null:el('span',{class:'wchip'},el('b',{},w.h[i]),syl);
     return el('span',{class:'wchip',style:cvars(c)},el('b',{},c.h),withEum?(c.eum===syl?say(c):`${c.hun} ${c.eum}→${syl}`):c.hun)}));
 }
 function drawWord(){
   const q=WQ.qs[WQ.i],w=q.w;
   const dots=el('div',{class:'dots','aria-label':`${WQ.qs.length}문제 중 ${WQ.i+1}번째`},...WQ.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===WQ.i?' cur':'')})));
-  const ask={build:'소리 조각을 차례대로 눌러 읽는 소리를 만들어요',eum:'밑줄 친 한자어는 어떻게 읽을까요?',mean:'밑줄 친 한자어는 무슨 뜻일까요?',pick:'밑줄 친 말을 한자로 쓰면?'}[q.type];
+  const lead=w.sen?'밑줄 친 ':'이 ';
+  const ask={build:'소리 조각을 차례대로 눌러 읽는 소리를 만들어요',eum:lead+'한자어는 어떻게 읽을까요?',mean:lead+'한자어는 무슨 뜻일까요?',pick:(w.sen?'밑줄 친 말':'이 말')+'을 한자로 쓰면?'}[q.type];
   const noEum=q.type==='eum'||q.type==='build';
   const hintBox=el('div',{class:'whint'},q.hint?charChips(w,!noEum):null);
-  const hintBtn=q.type==='pick'?el('div',{class:'muted wmean'},`뜻: ${w.m}`):
+  const hintBtn=q.type==='pick'?(w.m?el('div',{class:'muted wmean'},`뜻: ${w.m}`):null):
     el('button',{class:'btn sm',onclick:e=>{q.hint=true;hintBox.replaceChildren(charChips(w,!noEum));e.currentTarget.remove()}},noEum?'💡 글자 뜻 보기':'💡 글자 힌트');
-  const prompt=el('div',{class:'qp wqp',style:cvars(w.cs[w.cs.length-1])},el('span',{class:'tag wtag'},LV[w.lv].name),sentEl(w,q.type==='pick'?'r':'h'),el('p',{class:'ask'},ask),q.hint&&q.type!=='pick'?null:hintBtn,hintBox);
+  const prompt=el('div',{class:'qp wqp',style:w.tb?`--lc:${LV[w.lv].color};--lt:${LV[w.lv].lt}`:cvars(kcs(w).slice(-1)[0])},el('span',{class:'tag wtag'},LV[w.lv].name+(w.tb?' 교과서 한자어':'')),sentEl(w,q.type==='pick'?'r':'h'),el('p',{class:'ask'},ask),q.hint&&q.type!=='pick'?null:hintBtn,hintBox);
   const opts=q.type==='build'?buildEl(q):el('div',{class:'opts4 wopts'+(q.type==='mean'?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerWord(o,e.currentTarget)},
     el('span',{class:q.type==='pick'?'wo h':'wo'},o))));
   $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${WQ.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
@@ -1468,15 +1485,15 @@ function answerWord(o,btn){
   if(q.type==='build'){$('#bbox').replaceWith(buildEl(q));const sl=$('#bbox .bslots');sl.classList.add(ok?'good':'bad');if(!ok)sl.after(el('div',{class:'bans'},'정답: ',el('b',{},w.r)))}
   else{[...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===w[key])b.classList.add('good')});
   if(!ok)btn.classList.add('bad');}
-  if(ok){WQ.right++;sfx.good();w.cs.forEach(hit);const rc=(btn||$('#bbox')).getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();w.cs.forEach(miss)}
-  if(S.voice)speakText(w.sen.replace('{}',w.r));
+  if(ok){WQ.right++;sfx.good();kcs(w).forEach(hit);const rc=(btn||$('#bbox')).getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();kcs(w).forEach(miss)}
+  if(S.voice)speakText(w.sen?w.sen.replace('{}',w.r):w.r+(w.m?'. '+w.m:''));
   document.querySelectorAll('.dot')[WQ.i]?.classList.add(q.res);
   $('#qscore').textContent=`맞힌 문제 ${WQ.right}`;
   const wd=$('.wqp .wd');if(wd){wd.replaceChildren(el('ruby',{},w.h,el('rt',{},w.r)));wd.classList.add('wh')}
   const last=WQ.i===WQ.qs.length-1;
   $('#qfb').replaceChildren(
     el('div',{class:'fbcard wfb'},el('span',{class:'th'},w.h),el('div',{},
-      el('div',{style:'font-size:20px'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+`${w.r} = ${w.m}`),
+      el('div',{style:'font-size:20px'},(ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ')+w.r+(w.m?` = ${w.m}`:'')),
       charChips(w))),
     el('button',{class:'btn primary big',onclick:()=>{if(last)endWord();else{WQ.i++;drawWord()}}},last?'결과 보기':'다음 문제'));
   $('#qfb .btn')?.focus({preventScroll:true});
@@ -1508,7 +1525,51 @@ function newExam(){
   $('#stage').replaceChildren(el('div',{class:'empty'},'시험 문제를 준비하는 중…'));
   loadHW().then(()=>{if(S.mode!=='exam')return;makeExam()},()=>{hwReady=null;makeExam()});
 }
+/* 진흥회 출제 비율(%): 선정한자 훈음·독음·쓰기·기타 + 교과서 한자어 독음·용어뜻·기타 */
+const JH_RATIO={j8:[25,25,0,15,15,10,10],j7:[25,25,0,15,15,10,10],j6:[20,20,10,15,15,10,10]};
+const JH_FULL={j8:50,j7:50,j6:80};
+const jhRatio=k=>JH_RATIO[k]||[15,15,20,15,15,10,10];
+const jhFull=k=>JH_FULL[k]||100;
+function makeExamJH(){
+  const topK=LV[Math.max(...S.levels.map(LVI))].k,top=LVI(topK);
+  const mine=pool(),upto=ALL.filter(c=>LVI(c.lv)<=top);
+  const N=S.examFull?jhFull(topK):20;
+  const raw=jhRatio(topK).map(r=>r*N/100),cnt=raw.map(Math.floor);
+  raw.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,N-cnt.reduce((a,b)=>a+b,0)).forEach(([,i])=>cnt[i]++);
+  const tbw=WORDS.filter(w=>w.tb&&w.lv<=top),tbSel=tbw.filter(w=>S.levels.includes(w.g)),tbP=tbSel.length>=4?tbSel:tbw;
+  const pickN=(n,arr)=>{const out=[];while(out.length<n&&arr.length){out.push(...shuffle(arr).slice(0,n-out.length))}return out};
+  const opt4=(ans,cands)=>shuffle([ans,...shuffle([...new Set(cands.filter(x=>x&&x!==ans))]).slice(0,3)]);
+  const dis=upto.length>=8?upto:ALL;
+  const qs=[];
+  pickN(cnt[0],mine).forEach(c=>qs.push({t:'gen',tag:'훈음',big:c.h,ask:'이 한자의 뜻과 소리는?',ans:say(c),opts:opt4(say(c),dis.map(say)),cs:[c],sayT:say(c),info:c.hint}));
+  pickN(cnt[1],mine).forEach(c=>qs.push({t:'gen',tag:'독음',big:c.h,ask:'이 한자의 소리(음)는?',ans:c.eum,opts:opt4(c.eum,dis.map(x=>x.eum)),cs:[c],sayT:say(c),info:`${say(c)}`,optBig:true}));
+  pickN(cnt[2],mine).forEach(c=>qs.push({t:'gen',tag:'쓰기',big:say(c),bigK:true,ask:'뜻과 소리에 맞는 한자는?',ans:c.h,opts:opt4(c.h,dis.map(x=>x.h)),cs:[c],sayT:say(c),info:c.hint,optH:true}));
+  /* 기타: 필순·반대 뜻·성어 */
+  const strokeC=(mine.length?mine:upto).filter(c=>window.STROKES&&okStroke(c)&&c.tot>=3);
+  const anti=ANTI.filter(p=>p.every(c=>LVI(c.lv)<=top)),four=FOUR.filter(f=>f.lv<=top);
+  for(let i=0;i<cnt[3];i++){const kinds=[strokeC.length&&'stroke',anti.length&&'anti',four.length&&'four'].filter(Boolean);if(!kinds.length)break;const k=kinds[i%kinds.length];
+    if(k==='stroke')qs.push(strokeQ(pickN(1,strokeC)[0]));else if(k==='anti')qs.push(antiQ(pickN(1,anti)[0],top,dis));else qs.push(fourQ(pickN(1,four)[0],dis))}
+  /* 교과서 한자어 */
+  pickN(cnt[4],tbP).forEach(w=>qs.push({t:'gen',tag:'교과서 한자어 · 독음',big:w.h,ask:'이 한자어를 어떻게 읽을까요?',ans:w.r,opts:opt4(w.r,[...wDistract(w,'r',tbw)]),cs:kcs(w),sayT:w.r,info:w.m?`${w.r} = ${w.m}`:w.r,optBig:true}));
+  const tbM=tbP.filter(w=>w.m).length>=4?tbP.filter(w=>w.m):tbw.filter(w=>w.m);
+  pickN(cnt[5],tbM.length>=4?tbM:tbP).forEach(w=>w.m?qs.push({t:'gen',tag:'교과서 한자어 · 뜻',big:w.h,ask:'이 한자어의 뜻은?',ans:w.m,opts:opt4(w.m,tbM.map(x=>x.m)),cs:kcs(w),sayT:`${w.r}. ${w.m}`,info:`${w.h} ${w.r}`,long:true})
+    :qs.push({t:'gen',tag:'교과서 한자어 · 독음',big:w.h,ask:'이 한자어를 어떻게 읽을까요?',ans:w.r,opts:opt4(w.r,wDistract(w,'r',tbw)),cs:kcs(w),sayT:w.r,info:w.r,optBig:true}));
+  pickN(cnt[6],tbP).forEach(w=>qs.push({t:'gen',tag:'교과서 한자어 · 한자',big:w.r,bigK:true,ask:'이 말을 한자로 쓰면?',ans:w.h,opts:opt4(w.h,wDistract(w,'h',tbw)),cs:kcs(w),sayT:w.r,info:w.m?`${w.h} = ${w.m}`:w.h,optH:true}));
+  if(!qs.length){$('#stage').replaceChildren(el('div',{class:'empty'},'고른 급수로 만들 수 있는 시험 문제가 없어요.'));return}
+  EX={qs:shuffle(qs),i:0,right:0,jh:true,topK};drawExam();
+}
+function strokeQ(c){const n=c.tot,k2=Math.min(n-1,Math.max(1,1+(Math.random()*(n-1)|0)));
+  const near=shuffle([...Array(n).keys()].map(x=>x+1).filter(x=>x!==k2+1)).sort((a,b)=>Math.abs(a-k2-1)-Math.abs(b-k2-1)).slice(0,3);
+  return {t:'stroke',c,k:k2,ans:String(k2+1),opts:shuffle([String(k2+1),...near.map(String)])}}
+function antiQ(p,top,pool2){const flip=Math.random()<.5,a=flip?p[1]:p[0],b=flip?p[0]:p[1];
+  const other=ANTI.flatMap(x=>x).filter(x=>x.h!==a.h&&x.h!==b.h&&LVI(x.lv)<=top);
+  const ds=examPick(3,[...new Set([...examPick(2,other),...examPick(3,pool2)].filter(x=>x.h!==a.h&&x.h!==b.h).map(x=>x.h))]);
+  return {t:'anti',a,b,ans:b.h,opts:shuffle([b.h,...ds.slice(0,3)])}}
+function fourQ(f,pool2){const i=Math.random()*4|0,c=f.cs[i];
+  const ds=examPick(3,[...new Set(pool2.filter(x=>x.h!==c.h&&!f.h.includes(x.h)).map(x=>x.h))]);
+  return {t:'four',f,i,c,ans:c.h,opts:shuffle([c.h,...ds])}}
 function makeExam(){
+  if(S.sys==='jh'){makeExamJH();return}
   const top=Math.max(...S.levels.map(LVI)),sel=new Set(S.levels);
   const chars=(S.review?wrongList():ALL.filter(c=>LVI(c.lv)<=top)),mine=chars.filter(c=>S.review||sel.has(c.lv));
   const strokeC=(mine.length?mine:chars).filter(c=>window.STROKES&&okStroke(c)&&c.tot>=3);
@@ -1534,7 +1595,10 @@ function drawExam(){
   const q=EX.qs[EX.i];
   const dots=el('div',{class:'dots','aria-label':`${EX.qs.length}문제 중 ${EX.i+1}번째`},...EX.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===EX.i?' cur':'')})));
   let prompt,lab=o=>o;
-  if(q.t==='stroke'){
+  if(q.t==='gen'){
+    const c0=q.cs[0];
+    prompt=el('div',{class:'qp xqp',style:c0?cvars(c0):''},el('span',{class:'tag wtag'},q.tag),el('div',{class:q.bigK?'xk':'xh xw'},q.big),el('p',{class:'ask'},q.ask));
+  }else if(q.t==='stroke'){
     const box=el('div',{class:'xsv'});box.innerHTML=strokeSvg(q.c,q.c.tot,q.k,200);
     prompt=el('div',{class:'qp xqp',style:cvars(q.c)},el('span',{class:'tag wtag'},'필순'),box,el('p',{class:'ask'},`빨간 획은 몇 번째로 쓸까요? (모두 ${q.c.tot}획)`),el('div',{class:'muted'},say(q.c)));
     lab=o=>`${o}번째`;
@@ -1545,21 +1609,28 @@ function drawExam(){
     prompt=el('div',{class:'qp xqp',style:cvars(q.c)},el('span',{class:'tag wtag'},'성어 완성'),el('div',{class:'xfour'},...q.f.cs.map((c,i)=>el('span',{class:'xh'+(i===q.i?' xq':'')},i===q.i?'?':c.h))),
       el('div',{class:'muted'},`뜻: ${q.f.m}`),el('p',{class:'ask'},'빈칸에 들어갈 한자는?'));
   }
-  const opts=el('div',{class:'opts4 xopts'+(q.t==='stroke'?' num':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerExam(o,e.currentTarget)},el('span',{class:q.t==='stroke'?'wo':'wo h'},lab(o)))));
-  $('#stage').replaceChildren(el('div',{class:'bar'},dots,el('div',{class:'muted',id:'qscore'},`맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
+  const oc=q.t==='gen'?(q.optH?'wo h':'wo'):q.t==='stroke'?'wo':'wo h';
+  const opts=el('div',{class:'opts4 xopts'+(q.t==='stroke'||q.optBig?' num':'')+(q.long?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerExam(o,e.currentTarget)},el('span',{class:oc},lab(o)))));
+  const len=EX.jh?el('div',{class:'seg',role:'group','aria-label':'문제 수'},
+    el('button',{class:'btn sm','aria-pressed':String(!S.examFull),onclick:()=>{S.examFull=false;savePrefs();newExam()}},'연습 20문제'),
+    el('button',{class:'btn sm','aria-pressed':String(!!S.examFull),onclick:()=>{S.examFull=true;savePrefs();newExam()}},`실전 ${jhFull(EX.topK)}문제`)):null;
+  $('#stage').replaceChildren(el('div',{class:'bar'},dots,len,el('div',{class:'muted',id:'qscore'},`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
 }
 function answerExam(o,btn){
   const q=EX.qs[EX.i];if(q.res)return;
   const ok=o===q.ans;q.res=ok?'r':'w';
   [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans)b.classList.add('good')});
   if(!ok)btn.classList.add('bad');
-  const cs=q.t==='stroke'?[q.c]:q.t==='anti'?[q.a,q.b]:[q.c];
+  const cs=q.t==='gen'?q.cs:q.t==='stroke'?[q.c]:q.t==='anti'?[q.a,q.b]:[q.c];
   if(ok){EX.right++;sfx.good();cs.forEach(hit);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();cs.forEach(miss)}
   document.querySelectorAll('.dot')[EX.i]?.classList.add(q.res);
-  $('#qscore').textContent=`맞힌 문제 ${EX.right}`;
+  $('#qscore').textContent=`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`;
   const yay=ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ';
   let info;
-  if(q.t==='stroke'){
+  if(q.t==='gen'){
+    info=el('div',{},el('div',{style:'font-size:20px'},yay+q.ans),q.info&&q.info!==q.ans?el('div',{class:'muted',style:'font-size:16px'},q.info):null);
+    if(S.voice&&q.sayT)speakText(q.sayT.replace(/\//g,', '));
+  }else if(q.t==='stroke'){
     const strip=el('div',{class:'xstrip'});strip.innerHTML=Array.from({length:q.c.tot},(_,i)=>`<span class="xstep${i===q.k?' on':''}">${strokeSvg(q.c,i+1,i,46,true)}<b>${i+1}</b></span>`).join('');
     info=el('div',{},el('div',{style:'font-size:20px'},`${yay}${q.ans}번째 획`),el('div',{class:'muted',style:'font-size:15px'},'쓰는 순서를 따라가 봐요'),strip);
     if(S.voice)speakText(say(q.c));
@@ -1580,6 +1651,7 @@ function answerExam(o,btn){
 function endExam(){
   const n=EX.qs.length,r=EX.right,need=Math.ceil(n*.7),pass=r>=need;
   if(pass)award();
+  if(EX.jh){showOv(pass?'모의시험 합격!':'좋은 연습이었어요',`${n}문제 중 ${r}개 (${Math.round(r/n*100)}점) · 진흥회 합격 기준 70점`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newExam,pass);return}
   showOv(pass?'시험 문제 통과!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newExam,pass);
 }
 

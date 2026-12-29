@@ -387,6 +387,43 @@ body.ffs-on{overflow:hidden}
 .xslots{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
 .xslots.good .bslot{border-color:var(--good);background:#E6F8EF}
 .xslots.bad .bslot{border-color:var(--seal);background:#FFECEC}
+/* ---- 시험지 모드 ---- */
+#psheet{position:fixed;inset:0;z-index:9;background:#EEF1F6;display:flex;flex-direction:column}
+.phead{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:3px solid #2f5aa8;flex-wrap:wrap}
+.ptitle{font-size:20px;flex:1;min-width:200px}.ptitle b{color:#2f5aa8}
+.pmeta{display:flex;gap:14px;font-size:16px;color:#555}
+.pscore{font-size:20px;font-weight:700;color:var(--seal)}.pscore.pass{color:var(--good)}
+.pbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px}
+.pcols{background:#fff;max-width:1240px;margin:0 auto;padding:18px 22px 40px;box-shadow:0 2px 10px rgba(0,0,0,.08);color:#111}
+@media (min-width:900px){.pcols{column-count:2;column-gap:34px;column-rule:1px solid #ccc}}
+.pband{background:#2f5aa8;color:#fff;font-weight:700;padding:4px 12px;display:inline-block;margin:6px 0 2px;font-size:17px}
+.pins{font-weight:700;margin:8px 0 6px;font-size:16px;break-after:avoid}
+.pbogi{border:1.5px solid #555;padding:6px 10px;margin:0 0 10px;font-size:20px;font-family:var(--display);break-inside:avoid;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.pbogi>span:first-child{font-family:inherit;font-size:15px;font-weight:700}
+.pbo b{margin-left:2px}
+.pq{position:relative;break-inside:avoid;padding:8px 6px 10px;border-bottom:1px dashed #e3e3e3}
+.pst{font-size:19px;line-height:1.55}.pst b{color:#2f5aa8}
+.pbr{font-family:var(--display);font-weight:900;background:#FFF3C4;border-radius:6px;padding:0 4px}
+.pops{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 18px}
+.popt{border:2px solid #cfd6e4;background:#fff;border-radius:12px;padding:6px 12px;font-size:19px;min-height:44px;min-width:56px;cursor:pointer;color:#111;font-family:inherit}
+.popt .hz{font-family:var(--display);font-weight:900;font-size:24px;margin-left:4px}
+.pops.sm .popt{min-width:44px;padding:6px 8px}
+.popt.sel{border-color:var(--seal);background:#FFF0F0;box-shadow:0 0 0 3px rgba(239,83,80,.25)}
+.popt:disabled{cursor:default}
+.pw{display:flex;align-items:center;gap:12px}
+.pbig{font-family:var(--display);font-weight:900;font-size:34px;min-width:64px}
+.pbox{border:2px dashed #9aa6c4;background:#fff;border-radius:12px;padding:8px 14px;font-size:21px;min-height:48px;min-width:170px;cursor:pointer;font-family:inherit;color:#111}
+.pbox.on{border-style:solid;border-color:#2f5aa8}
+.pmark{position:absolute;pointer-events:none;opacity:.85}
+.pmark.o{left:-10px;top:0;width:52px;height:52px;border:5px solid var(--seal);border-radius:50%}
+.pmark.x{left:-6px;top:22px;width:64px;height:5px;background:var(--seal);border-radius:3px;transform:rotate(-40deg)}
+.popt.sel{border-color:#2f5aa8!important;background:#EAF0FF!important;box-shadow:0 0 0 3px rgba(47,90,168,.25)!important}
+.pq.no .popt.sel{border-color:var(--seal)!important;background:#FFF0F0!important;box-shadow:0 0 0 3px rgba(239,83,80,.25)!important}
+.pops.sm .popt .hz{font-size:20px;margin-left:2px}
+.pfix{color:var(--seal);font-weight:700;margin:6px 0 0 18px;font-size:17px}
+.ptsheet{position:fixed;inset:0;z-index:11;background:rgba(20,22,30,.5);display:grid;place-items:center;padding:14px}
+.ptcard{background:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;width:min(560px,100%)}
+.pbig2{font-family:var(--display);font-weight:900;font-size:64px;line-height:1}
 /* ---- 왕관 5개 선물 팝업 ---- */
 .giftbox .gcrowns{font-family:var(--emoji);font-size:34px;letter-spacing:2px}
 .gdad{position:relative;margin:6px 0}
@@ -1585,6 +1622,82 @@ function paperRand(full){
   const eum=pick(PAPERS.flatMap(P=>P.eum),PX.eum,x=>x[0],n[4]);
   return [...mcP,...rd,...bgSel.map(([st,a])=>qBg(st,a,bog)),...hunC.map(qHun),...eum.map(qEum),...tbSel.map(([st,a])=>qTb(st,a,tbBog))];
 }
+/* ---- 시험지 모드: 태블릿에서 실제 시험지처럼 다 풀고 제출하면 채점 ---- */
+let PS=null;
+function openSheet(){
+  const P=PAPERS.find(x=>x.id===S.examSet);
+  const qs=P?paperQs(P):paperRand(true);qs.forEach((q,i)=>{q.no=i+1;q.val=null});
+  const d=new Date();
+  PS={qs,title:P?`${P.name} 기출`:`새 시험지 ${d.getMonth()+1}월 ${d.getDate()}일`,paper:P,t0:Date.now(),done:false};
+  document.querySelector('#psheet')?.remove();
+  const ly=el('div',{id:'psheet'});document.body.append(ly);document.body.classList.add('ffs-on');
+  goFull();drawSheet();
+  clearInterval(PS.tm);PS.tm=setInterval(()=>{const t=$('#ptime');if(!t||!PS||PS.done)return;const sec=(Date.now()-PS.t0)/1000|0;t.textContent=`⏱ ${sec/60|0}:${String(sec%60).padStart(2,'0')} / 60:00`},1000);
+}
+function closeSheet(){
+  if(PS&&!PS.done&&PS.qs.some(q=>q.val)&&!confirm('아직 제출하지 않았어요. 시험지를 닫을까요?'))return;
+  clearInterval(PS&&PS.tm);$('#psheet')?.remove();document.body.classList.remove('ffs-on');PS=null;
+  try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
+}
+function drawSheet(){
+  const ly=$('#psheet');if(!ly)return;const st=ly.querySelector('.pbody')?.scrollTop||0;
+  const n=PS.qs.length,filled=PS.qs.filter(q=>q.val).length,right=PS.qs.filter(q=>q.ok).length;
+  const head=el('div',{class:'phead'},
+    el('div',{class:'ptitle'},'한자실력급수 8급 ',el('b',{},PS.title)),
+    el('div',{class:'pmeta'},PS.done?el('span',{class:'pscore'+(right>=35?' pass':'')},`${right} / ${n}개 · ${right*2}점 ${right>=35?'합격!':'· 35개부터 합격'}`):[el('span',{id:'ptime'},'⏱ 0:00 / 60:00'),el('span',{},`푼 문제 ${filled}/${n}`)]),
+    PS.done?el('button',{class:'btn primary',onclick:openSheet},'새 시험지'):el('button',{class:'btn primary',onclick:submitSheet},'제출하기'),
+    el('button',{class:'btn',onclick:closeSheet},'✕ 닫기'));
+  const body=el('div',{class:'pbody'});const cols=el('div',{class:'pcols'});body.append(cols);
+  let last=null;
+  PS.qs.forEach((q,i)=>{
+    if(q.sec!==last){
+      if(q.sec==='mc')cols.append(el('div',{class:'pband'},'객관식 (1~30번)'));
+      if(q.sec==='hun')cols.append(el('div',{class:'pband'},'주관식 (31~50번)'));
+      cols.append(el('p',{class:'pins'},{mc:'※ [ ] 안의 뜻에 맞는 한자를 찾아 번호를 고르세요.',rd:'※ [ ] 안의 한자를 바르게 읽은 것을 고르세요.',bg:'※ [ ] 안의 뜻을 가진 한자를 〈보기〉에서 찾아 번호를 고르세요.',hun:'※ 한자의 훈(뜻)과 음(소리)을 〈보기〉와 같이 쓰세요. ( ) 칸을 눌러요.',eum:'※ 한자어의 독음(소리)을 〈보기〉와 같이 쓰세요. ( ) 칸을 눌러요.',tb:'※ [ ] 안 한자어의 독음(소리)을 〈보기〉에서 찾아 고르세요.'}[q.sec]));
+      if(q.sec==='bg')cols.append(el('div',{class:'pbogi'},el('span',{},'〈보기〉'),...q.opts.map((o,k)=>el('span',{class:'pbo'},CIRC[k],el('b',{},o)))));
+      if(q.sec==='hun')cols.append(el('div',{class:'pbogi'},el('span',{},'〈보기〉'),'一 ( 한 일 )'));
+      if(q.sec==='eum')cols.append(el('div',{class:'pbogi'},el('span',{},'〈보기〉'),'一日 ( 일일 )'));
+      if(q.sec==='tb')cols.append(el('div',{class:'pbogi'},el('span',{},'〈보기〉'),...q.opts.map(o=>el('span',{class:'pbo'},o))));
+      last=q.sec}
+    const mark=PS.done?el('span',{class:'pmark '+(q.ok?'o':'x')}):null;
+    const fix=PS.done&&!q.ok?el('div',{class:'pfix'},'정답: '+(q.t==='tile'?q.parts.join(' '):q.opts&&q.sec!=='tb'?`${CIRC[q.opts.indexOf(q.ans)]} ${q.ans}`:q.ans)):null;
+    const pickB=(label,val,cls)=>el('button',{class:'popt'+(cls||'')+(q.val===val?' sel':''),disabled:PS.done,onclick:()=>{q.val=q.val===val?null:val;drawSheet()}},label);
+    let line;
+    if(q.sec==='mc')line=[el('div',{class:'pst'},el('b',{},`${q.no}. `),`[ ${q.big} ]`),el('div',{class:'pops'},...q.opts.map((o,k)=>pickB([CIRC[k],el('span',{class:'hz'},o)],o)))];
+    else if(q.sec==='rd')line=[el('div',{class:'pst'},el('b',{},`${q.no}. `),...stemParts(q.stem)),el('div',{class:'pops'},...q.opts.map((o,k)=>pickB([CIRC[k],' ',o],o)))];
+    else if(q.sec==='bg')line=[el('div',{class:'pst'},el('b',{},`${q.no}. `),...stemParts(q.stem)),el('div',{class:'pops sm'},...q.opts.map((o,k)=>pickB([CIRC[k],el('span',{class:'hz'},o)],o,' num')))];
+    else if(q.sec==='tb')line=[el('div',{class:'pst'},el('b',{},`${q.no}. `),...stemParts(q.stem)),el('div',{class:'pops'},...q.opts.map(o=>pickB(o,o)))];
+    else line=[el('div',{class:'pst pw'},el('b',{},`${q.no}. `),el('span',{class:'hz pbig'},q.big),
+      el('button',{class:'pbox'+(q.val?' on':''),disabled:PS.done,onclick:()=>tilePick(q)},'( ',q.val?q.val:'\u2003\u2003\u2003',' )'))];
+    cols.append(el('div',{class:'pq'+(PS.done?(q.ok?' ok':' no'):'')},mark,...line,fix));
+  });
+  ly.replaceChildren(head,body);body.scrollTop=st;
+}
+function stemParts(st){const m=st.match(/^(.*?)\[(.+?)\](.*)$/);return [m[1],el('span',{class:'pbr'},`[ ${m[2]} ]`),m[3]]}
+function tilePick(q){
+  const need=q.parts.map(x=>[...x].length);let got=[];
+  const sh=el('div',{class:'ptsheet'});
+  const draw=()=>{let k=0;
+    const slots=el('div',{class:'xslots'},...need.map(len=>el('div',{class:'bslots'},...Array.from({length:len},()=>{const g=got[k++];return el('span',{class:'bslot'+(g!=null?' on':'')},g!=null?q.tiles[g]:'')}))));
+    const total=need.reduce((a,b)=>a+b,0);
+    sh.replaceChildren(el('div',{class:'ptcard'},el('div',{class:'hz pbig2'},q.big),el('div',{class:'muted'},q.sec==='hun'?'뜻과 소리를 차례로 눌러요':'읽는 소리를 차례로 눌러요'),slots,
+      el('div',{class:'btiles'},...q.tiles.map((t,i)=>el('button',{class:'opt btile',disabled:got.includes(i)||got.length>=total,onclick:()=>{got.push(i);draw()}},t))),
+      el('div',{class:'row center'},el('button',{class:'btn',disabled:!got.length,onclick:()=>{got.pop();draw()}},'⌫ 지우기'),
+        el('button',{class:'btn',onclick:()=>sh.remove()},'취소'),
+        el('button',{class:'btn primary',disabled:got.length!==total,onclick:()=>{let k=0;q.val=q.parts.map((p,j)=>got.slice(k,k+=need[j]).map(g=>q.tiles[g]).join('')).join(' ');sh.remove();drawSheet()}},'적기'))));
+  };
+  draw();$('#psheet').append(sh);
+}
+function submitSheet(){
+  const left=PS.qs.filter(q=>!q.val).length;
+  if(left&&!confirm(`아직 안 푼 문제가 ${left}개 있어요. 그래도 제출할까요?`))return;
+  PS.done=true;clearInterval(PS.tm);
+  PS.qs.forEach(q=>{const v=(q.val||'').replace(/ /g,'');q.ok=q.t==='tile'?(v===q.ans||(q.alts||[]).includes(v)):q.val===q.ans;(q.cs||[]).forEach(q.ok?hit:miss)});
+  const r=PS.qs.filter(q=>q.ok).length,pass=r>=35;
+  drawSheet();$('#psheet .pbody').scrollTop=0;
+  if(pass){award();sfx.good();burst(innerWidth/2,120)}
+  setTimeout(()=>{const ov=$('#ov');if(ov)ov.style.zIndex=12;showOv(pass?'시험 합격!':'다시 도전해요',`50문제 중 ${r}개 · ${r*2}점`+(pass?'':' · 35개(70점)부터 합격')+' · 시험지에서 틀린 문제를 확인해 봐요',openSheet,pass)},600);
+}
 /* 새 시험지 인쇄: 시험지와 같은 모양으로 만들어 인쇄 창을 열어요 (정답지는 마지막 장) */
 let printCount=0;
 function printPaper(){
@@ -1735,7 +1848,8 @@ function drawExam(){
       el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=false;savePrefs();newExam()}},'연습 20문제'),
       el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=true;savePrefs();newExam()}},`실전 ${jhFull(EX.topK)}문제`)),
     PAPERS.length?el('div',{class:'seg',role:'group','aria-label':'기출 시험지'},...PAPERS.map(P=>pb(P.id,`${P.name} 기출`))):null,
-    EX.fmt?el('button',{class:'btn sm',onclick:printPaper},'🖨 새 시험지 인쇄'):null):null;
+    EX.fmt?el('button',{class:'btn sm primary',onclick:openSheet},'✍️ 시험지로 시험 보기'):null,
+    EX.fmt?el('button',{class:'btn sm',onclick:printPaper},'🖨 인쇄'):null):null;
   $('#stage').replaceChildren(el('div',{class:'bar'},dots,len,el('div',{class:'muted',id:'qscore'},`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
 }
 function stemEl(st){

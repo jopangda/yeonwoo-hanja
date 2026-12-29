@@ -1567,22 +1567,72 @@ function paperQs(P){
   const bog=[...P.bgOpts];
   return [...P.mc.map(qMc),...P.rd.map(qRd),...P.bg.map(([st,a])=>qBg(st,bog[a-1],bog)),...[...P.hun].map(qHun),...P.eum.map(qEum),...P.tb.map(([st,a])=>qTb(st,a,P.tbOpts))];
 }
+/* 기출 시험지들의 문제를 섞어 같은 형식의 새 시험지를 만들어요 (기출 문제를 먼저 쓰고, 모자라면 덧붙인 문장으로 채움) */
 function paperRand(full){
   const n=full?[10,10,10,10,4,6]:[4,4,4,4,2,2];
-  const uniq=(arr,key)=>{const m=new Map();shuffle(arr).forEach(x=>{const k=key(x);if(!m.has(k))m.set(k,x)});return [...m.values()]};
+  const pick=(main,more,key,k)=>{const m=new Map();[...shuffle(main),...shuffle(more)].forEach(x=>{const kk=key(x);if(!m.has(kk))m.set(kk,x)});return shuffle([...m.values()].slice(0,k))};
+  const dd=a=>[...new Set(a)];
   const j8=ALL.filter(c=>c.lv==='j8');
-  const mcP=uniq([...PAPERS.flatMap(P=>P.mc),...j8.map(c=>[c.hun,null,c.h])],x=>x[1]?x[1][x[2]-1]:x[2]).slice(0,n[0]).map(x=>{
+  const mcP=pick(PAPERS.flatMap(P=>P.mc),j8.map(c=>[c.hun,null,c.h]),x=>x[1]?x[1][x[2]-1]:x[2],n[0]).map(x=>{
     if(x[1]){const ans=x[1][x[2]-1],o=shuffle([...x[1]]);return qMc([x[0],o.join(''),o.indexOf(ans)+1])}
     const ds=shuffle(j8.filter(c=>c.h!==x[2]).map(c=>c.h)).slice(0,3);const o=shuffle([x[2],...ds]);return qMc([x[0],o.join(''),o.indexOf(x[2])+1])});
-  const rd=uniq([...PAPERS.flatMap(P=>P.rd),...PX.rd],x=>x[0]).slice(0,n[1]).map(([st,o,a])=>{const ans=o[a-1],oo=shuffle([...o]);return qRd([st,oo.join(''),oo.indexOf(ans)+1])});
-  const bgAll=[...PAPERS.flatMap(P=>P.bg.map(([st,a])=>[st,P.bgOpts[a-1]])),...PX.bg];
-  const bgSel=uniq(bgAll,x=>x[1]).slice(0,n[2]);
-  const dd=a=>[...new Set(a)];
-  const bog=shuffle(dd([...bgSel.map(x=>x[1]),...shuffle(j8.map(c=>c.h))]).slice(0,10));
-  const tbAll=[...PAPERS.flatMap(P=>P.tb),...PX.tb],tbSel=uniq(tbAll,x=>x[1]).slice(0,n[5]);
-  const tbBog=shuffle(dd([...tbSel.map(x=>x[1]),...shuffle(tbAll.map(x=>x[1]))]).slice(0,6));
-  return [...mcP,...rd,...bgSel.map(([st,a])=>qBg(st,a,bog)),...shuffle(j8).slice(0,n[3]).map(c=>qHun(c.h)),
-    ...uniq([...PAPERS.flatMap(P=>P.eum),...PX.eum],x=>x[0]).slice(0,n[4]).map(qEum),...tbSel.map(([st,a])=>qTb(st,a,tbBog))];
+  const rd=pick(PAPERS.flatMap(P=>P.rd),PX.rd,x=>x[0].match(/\[(.+?)\]/)[1],n[1]).map(([st,o,a])=>{const ans=o[a-1],oo=shuffle([...o]);return qRd([st,oo.join(''),oo.indexOf(ans)+1])});
+  const bgSel=pick(PAPERS.flatMap(P=>P.bg.map(([st,a])=>[st,P.bgOpts[a-1]])),PX.bg,x=>x[1],n[2]);
+  const bog=shuffle(dd([...bgSel.map(x=>x[1]),...shuffle(PAPERS.flatMap(P=>[...P.bgOpts])),...shuffle(j8.map(c=>c.h))]).slice(0,10));
+  const tbSel=pick(PAPERS.flatMap(P=>P.tb),PX.tb,x=>x[1],n[5]);
+  const tbBog=shuffle(dd([...tbSel.map(x=>x[1]),...shuffle(PAPERS.flatMap(P=>P.tbOpts)),...shuffle(PX.tb.map(x=>x[1]))]).slice(0,6));
+  const hunC=pick(PAPERS.flatMap(P=>[...P.hun]),j8.map(c=>c.h),x=>x,n[3]).filter(h=>CH[h]);
+  const eum=pick(PAPERS.flatMap(P=>P.eum),PX.eum,x=>x[0],n[4]);
+  return [...mcP,...rd,...bgSel.map(([st,a])=>qBg(st,a,bog)),...hunC.map(qHun),...eum.map(qEum),...tbSel.map(([st,a])=>qTb(st,a,tbBog))];
+}
+/* 새 시험지 인쇄: 시험지와 같은 모양으로 만들어 인쇄 창을 열어요 (정답지는 마지막 장) */
+let printCount=0;
+function printPaper(){
+  const qs=paperRand(true),C=CIRC,d=new Date();
+  const title=`연습 시험지 ${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const stem=x=>esc(x).replace(/\[(.+?)\]/,'<b class="br">[ $1 ]</b>');
+  const ansOf=q=>q.t==='tile'?q.parts.join(' '):q.ans;
+  const INS={mc:'※ [ ] 안의 뜻에 맞는 한자를 찾아 번호를 쓰세요.',rd:'※ [ ] 안의 한자어를 바르게 읽은 것을 찾아 번호를 쓰세요.',bg:'※ [ ] 안의 뜻을 가진 한자를 〈보기〉에서 찾아 번호를 쓰세요.',
+    hun:'※ 한자의 훈(뜻)과 음(소리)을 〈보기〉와 같이 한글로 쓰세요.',eum:'※ 한자어의 독음(소리)을 〈보기〉와 같이 한글로 쓰세요.',tb:'※ [ ] 안의 한자어의 독음(소리)을 〈보기〉에서 찾아 쓰세요.'};
+  let h='',last=null;
+  qs.forEach((q,i)=>{const no=i+1;
+    if(q.sec!==last){
+      if(q.sec==='mc')h+='<div class="band">객관식 (1~30번)</div>';
+      if(q.sec==='hun')h+='<div class="band">주관식 (31~50번)</div>';
+      h+=`<p class="ins">${INS[q.sec]}</p>`;
+      if(q.sec==='bg')h+=`<div class="bogi"><span>〈보기〉</span>${q.opts.map((o,k)=>C[k]+esc(o)).join(' ')}</div>`;
+      if(q.sec==='hun')h+='<div class="bogi"><span>〈보기〉</span>一 ( 한 일 )</div>';
+      if(q.sec==='eum')h+='<div class="bogi"><span>〈보기〉</span>一日 ( 일일 )</div>';
+      if(q.sec==='tb')h+=`<div class="bogi"><span>〈보기〉</span>${q.opts.map(esc).join('&nbsp;&nbsp; ')}</div>`;
+      last=q.sec}
+    if(q.sec==='mc')h+=`<div class="q"><b>${no}.</b> [ ${esc(q.big)} ]<div class="op">${q.opts.map((o,k)=>`${C[k]} <span class="hz">${esc(o)}</span>`).join('&nbsp;&nbsp;')} <span class="ab">(&emsp;&emsp;)</span></div></div>`;
+    else if(q.sec==='rd')h+=`<div class="q"><b>${no}.</b> ${stem(q.stem)}<div class="op">${q.opts.map((o,k)=>`${C[k]} ${esc(o)}`).join('&nbsp;&nbsp;')} <span class="ab">(&emsp;&emsp;)</span></div></div>`;
+    else if(q.sec==='bg'||q.sec==='tb')h+=`<div class="q"><b>${no}.</b> ${stem(q.stem)} <span class="ab">(&emsp;&emsp;&emsp;)</span></div>`;
+    else h+=`<div class="q w"><b>${no}.</b> <span class="hz big">${esc(q.big)}</span> <span class="ab">(&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;)</span></div>`;
+  });
+  const key=qs.map((q,i)=>{const a=ansOf(q);return `<li><b>${i+1}</b> ${esc(q.opts&&q.sec!=='tb'?`${C[q.opts.indexOf(a)]} ${a}`:a)}</li>`}).join('');
+  const doc=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans KR",sans-serif;color:#111;font-size:11pt;margin:0}
+.hz,.br,.bogi{font-family:"Noto Serif KR",serif}header{border-bottom:2px solid #2f5aa8;padding-bottom:6px;margin-bottom:8px}
+.t{font-size:20pt;font-weight:700}.t span{color:#2f5aa8}.s{font-size:9.5pt;color:#555;margin:2px 0 6px}
+.info{border-collapse:collapse;width:100%}.info th,.info td{border:1px solid #888;padding:5px 8px;font-size:10pt}.info th{background:#eef2fa;width:9%}.info td{width:24%}
+.cols{column-count:2;column-gap:9mm;column-rule:1px solid #bbb}
+.band{background:#2f5aa8;color:#fff;font-weight:700;padding:3px 10px;display:inline-block;margin:4px 0 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ins{font-weight:700;margin:6px 0 4px;font-size:10.5pt;break-after:avoid}.bogi{border:1px solid #555;padding:5px 8px;margin:0 0 6px;font-size:13pt;break-inside:avoid}
+.bogi span{font-family:"Noto Sans KR";font-size:10pt;font-weight:700;margin-right:8px}.q{break-inside:avoid;margin:0 0 9px;line-height:1.55}.q.w{margin-bottom:11px}
+.op{margin-left:14px;font-size:11.5pt}.op .hz{font-size:14pt}.big{font-size:17pt}.ab{white-space:nowrap}
+.key{break-before:page}.key h2{color:#2f5aa8;font-size:14pt}.key ol{list-style:none;padding:0;columns:5;font-size:10.5pt}.key li{margin:2px 0;white-space:nowrap}.key li b{display:inline-block;width:20px;color:#777}
+.noprint{position:fixed;top:8px;right:8px}@media print{.noprint{display:none}}</style></head><body>
+<button class="noprint" onclick="print()" style="font-size:16px;padding:8px 14px">🖨 인쇄</button>
+<header><div class="t">한자실력급수 8급 <span>${title}</span></div><div class="s">기출 시험지 문제를 섞어 만든 시험지 · 50문항(객관식 30, 주관식 20) · 60분 · 35개 이상 합격</div>
+<table class="info"><tr><th>이름</th><td></td><th>날짜</th><td></td><th>점수</th><td></td></tr></table></header>
+<div class="cols">${h}</div><section class="key"><h2>${title} 정답</h2><ol>${key}</ol></section>
+<script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`;
+  const w=window.open('','_blank');
+  if(!w){alert('팝업이 막혀 있어요. 브라우저에서 팝업을 허용해 주세요.');return}
+  w.document.open();w.document.write(doc);w.document.close();
 }
 function makePaper(){
   const P=PAPERS.find(x=>x.id===S.examSet);
@@ -1684,7 +1734,8 @@ function drawExam(){
     el('div',{class:'seg',role:'group','aria-label':'문제 수'},
       el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=false;savePrefs();newExam()}},'연습 20문제'),
       el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=true;savePrefs();newExam()}},`실전 ${jhFull(EX.topK)}문제`)),
-    PAPERS.length?el('div',{class:'seg',role:'group','aria-label':'기출 시험지'},...PAPERS.map(P=>pb(P.id,`${P.name} 기출`))):null):null;
+    PAPERS.length?el('div',{class:'seg',role:'group','aria-label':'기출 시험지'},...PAPERS.map(P=>pb(P.id,`${P.name} 기출`))):null,
+    EX.fmt?el('button',{class:'btn sm',onclick:printPaper},'🖨 새 시험지 인쇄'):null):null;
   $('#stage').replaceChildren(el('div',{class:'bar'},dots,len,el('div',{class:'muted',id:'qscore'},`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
 }
 function stemEl(st){

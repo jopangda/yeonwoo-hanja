@@ -374,6 +374,19 @@ body.ffs-on{overflow:hidden}
 .wsen.solo .wd.wh{font-size:2.2em}
 .xopts.long .wo{font-size:20px;line-height:1.3}
 #stage.q .xopts.num .opt .wo{font-size:30px}
+/* ---- 기출 형식 ---- */
+.xsets{gap:8px;flex-wrap:wrap;justify-content:center}
+.xsec{font-size:16px;margin:0 0 6px}
+.xstem{font-size:24px;line-height:1.6;text-align:center;margin:8px 0}
+.xbr{font-family:var(--display);font-weight:900;color:var(--ink);background:#FFF3C4;border-radius:8px;padding:0 6px;margin:0 2px}
+.xbr::before{content:'[';opacity:.4}.xbr::after{content:']';opacity:.4}
+.xopts.many{grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px}
+.xopts.many .wo.h,#stage.q .xopts.many .opt .h{font-size:34px}
+.xopts.six{grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px}
+#stage.q .xopts.six .opt .wo{font-size:24px}
+.xslots{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.xslots.good .bslot{border-color:var(--good);background:#E6F8EF}
+.xslots.bad .bslot{border-color:var(--seal);background:#FFECEC}
 /* ---- 왕관 5개 선물 팝업 ---- */
 .giftbox .gcrowns{font-family:var(--emoji);font-size:34px;letter-spacing:2px}
 .gdad{position:relative;margin:6px 0}
@@ -497,6 +510,7 @@ body.ffs-on{overflow:hidden}
 <script src="words.js"></script>
 <script src="hanja-jh.js"></script>
 <script src="tbwords.js"></script>
+<script src="exams.js"></script>
 <script>
 const LV_AW=[
   {k:'8', name:'8급',  color:'var(--c8)',  lt:'var(--ink)'},
@@ -850,7 +864,7 @@ ALL_FULL.forEach(c=>{const o=OFF[c.h]||['',0,''];c.rad=o[0];c.tot=o[1];c.full=o[
 function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='hj-stamps'||k==='hj-known'||k==='hj-wrong'||k==='hj-idiom')touchState()}
 var stateReady=false,stT=null,stDirty=false;
-const S=Object.assign({sys:'jh',examFull:false,mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
+const S=Object.assign({sys:'jh',examFull:false,examSet:'rand',mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
 applySys();
 let stamps=load('hj-stamps',0);
 let known=new Set(load('hj-known',[]));
@@ -858,7 +872,7 @@ let wrong=load('hj-wrong',{});
 S.review=false;
 const FRIENDS=[['🐭','쥐','子'],['🐮','소','丑'],['🐯','호랑이','寅'],['🐰','토끼','卯'],['🐲','용','辰'],['🐍','뱀','巳'],['🐴','말','午'],['🐑','양','未'],['🐵','원숭이','申'],['🐔','닭','酉'],['🐶','개','戌'],['🐷','돼지','亥'],['🐢','거북이',''],['🐦','제비',''],['🐸','청개구리',''],['🦌','사슴',''],['🧚','선녀',''],['👹','도깨비',''],['🌞','해님',''],['🌙','달님','']];
 const frName=f=>f[1]+(f[2]?' '+f[2]:'');
-function savePrefs(){save('hj-prefs',{sys:S.sys,examFull:S.examFull,igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
+function savePrefs(){save('hj-prefs',{sys:S.sys,examFull:S.examFull,examSet:S.examSet,igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -1530,7 +1544,55 @@ const JH_RATIO={j8:[25,25,0,15,15,10,10],j7:[25,25,0,15,15,10,10],j6:[20,20,10,1
 const JH_FULL={j8:50,j7:50,j6:80};
 const jhRatio=k=>JH_RATIO[k]||[15,15,20,15,15,10,10];
 const jhFull=k=>JH_FULL[k]||100;
+/* ---- 진흥회 8급 기출 시험지 형식 ---- */
+const PAPERS=window.PAPERS||[],PX=window.PAPER_EXTRA||{rd:[],bg:[],eum:[],tb:[]};
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
+const SEC={mc:'[ ] 안의 뜻에 맞는 한자를 찾아요',rd:'[ ] 안의 한자를 바르게 읽은 것은?',bg:'[ ] 안의 뜻을 가진 한자를 〈보기〉에서 찾아요',
+  hun:'한자의 훈(뜻)과 음(소리)을 써요',eum:'한자어의 독음(소리)을 써요',tb:'[ ] 안 한자어의 독음(소리)을 〈보기〉에서 찾아요'};
+const chOf=t=>[...t].map(x=>CH[x]).filter(Boolean);
+const hunAlt={'六':['여섯육'],'女':['여자녀']};
+function tileQ(sec,big,parts,alts){
+  const need=parts.join(''),near=new Set([...need]);
+  const extra=shuffle([...new Set(ALL.filter(c=>c.lv==='j8'||c.lv==='8').flatMap(c=>[...(c.hun+c.eum)]))].filter(x=>!near.has(x)));
+  const tiles=shuffle([...need,...extra.slice(0,Math.max(3,8-need.length))]);
+  return {t:'tile',sec,big,parts,ans:need,alts:alts||[],tiles,got:[],cs:chOf(big)};
+}
+function qMc([m,o,a]){const ans=o[a-1];return {t:'gen',sec:'mc',big:m,bigK:true,ans,opts:[...o],fixed:true,optH:true,cs:chOf(ans),info:CH[ans]?say(CH[ans]):'',sayT:m}}
+function qRd([st,o,a]){const h=st.match(/\[(.+?)\]/)[1],ans=o[a-1];return {t:'gen',sec:'rd',stem:st,ans,opts:[...o],fixed:true,optBig:true,cs:chOf(h),info:CH[h]?`${h} = ${say(CH[h])}`:'',sayT:st.replace(/\[.+?\]/,ans)}}
+function qBg(st,ans,bog){return {t:'gen',sec:'bg',stem:st,ans,opts:bog,fixed:true,optH:true,many:true,cs:chOf(ans),info:CH[ans]?`${ans} = ${say(CH[ans])}`:'',sayT:st.replace(/[\[\]]/g,'')}}
+function qHun(h){const c=CH[h];return tileQ('hun',h,[c.hun,c.eum],hunAlt[h])}
+function qEum([h,r]){return tileQ('eum',h,[r])}
+function qTb(st,ans,bog){const h=st.match(/\[(.+?)\]/)[1];return {t:'gen',sec:'tb',stem:st,ans,opts:bog,fixed:true,optBig:true,cs:chOf(h),info:`${h} ${ans}`,sayT:st.replace(/\[.+?\]/,ans)}}
+function paperQs(P){
+  const bog=[...P.bgOpts];
+  return [...P.mc.map(qMc),...P.rd.map(qRd),...P.bg.map(([st,a])=>qBg(st,bog[a-1],bog)),...[...P.hun].map(qHun),...P.eum.map(qEum),...P.tb.map(([st,a])=>qTb(st,a,P.tbOpts))];
+}
+function paperRand(full){
+  const n=full?[10,10,10,10,4,6]:[4,4,4,4,2,2];
+  const uniq=(arr,key)=>{const m=new Map();shuffle(arr).forEach(x=>{const k=key(x);if(!m.has(k))m.set(k,x)});return [...m.values()]};
+  const j8=ALL.filter(c=>c.lv==='j8');
+  const mcP=uniq([...PAPERS.flatMap(P=>P.mc),...j8.map(c=>[c.hun,null,c.h])],x=>x[1]?x[1][x[2]-1]:x[2]).slice(0,n[0]).map(x=>{
+    if(x[1]){const ans=x[1][x[2]-1],o=shuffle([...x[1]]);return qMc([x[0],o.join(''),o.indexOf(ans)+1])}
+    const ds=shuffle(j8.filter(c=>c.h!==x[2]).map(c=>c.h)).slice(0,3);const o=shuffle([x[2],...ds]);return qMc([x[0],o.join(''),o.indexOf(x[2])+1])});
+  const rd=uniq([...PAPERS.flatMap(P=>P.rd),...PX.rd],x=>x[0]).slice(0,n[1]).map(([st,o,a])=>{const ans=o[a-1],oo=shuffle([...o]);return qRd([st,oo.join(''),oo.indexOf(ans)+1])});
+  const bgAll=[...PAPERS.flatMap(P=>P.bg.map(([st,a])=>[st,P.bgOpts[a-1]])),...PX.bg];
+  const bgSel=uniq(bgAll,x=>x[1]).slice(0,n[2]);
+  const dd=a=>[...new Set(a)];
+  const bog=shuffle(dd([...bgSel.map(x=>x[1]),...shuffle(j8.map(c=>c.h))]).slice(0,10));
+  const tbAll=[...PAPERS.flatMap(P=>P.tb),...PX.tb],tbSel=uniq(tbAll,x=>x[1]).slice(0,n[5]);
+  const tbBog=shuffle(dd([...tbSel.map(x=>x[1]),...shuffle(tbAll.map(x=>x[1]))]).slice(0,6));
+  return [...mcP,...rd,...bgSel.map(([st,a])=>qBg(st,a,bog)),...shuffle(j8).slice(0,n[3]).map(c=>qHun(c.h)),
+    ...uniq([...PAPERS.flatMap(P=>P.eum),...PX.eum],x=>x[0]).slice(0,n[4]).map(qEum),...tbSel.map(([st,a])=>qTb(st,a,tbBog))];
+}
+function makePaper(){
+  const P=PAPERS.find(x=>x.id===S.examSet);
+  const qs=P?paperQs(P):paperRand(S.examFull);
+  qs.forEach((q,i)=>q.no=i+1);
+  EX={qs,i:0,right:0,jh:true,paper:P||null,topK:'j8',fmt:true};drawExam();
+}
 function makeExamJH(){
+  if(S.examSet!=='rand'&&PAPERS.some(x=>x.id===S.examSet)){makePaper();return}
+  if(S.levels.length===1&&S.levels[0]==='j8'){makePaper();return}
   const topK=LV[Math.max(...S.levels.map(LVI))].k,top=LVI(topK);
   const mine=pool(),upto=ALL.filter(c=>LVI(c.lv)<=top);
   const N=S.examFull?jhFull(topK):20;
@@ -1595,9 +1657,15 @@ function drawExam(){
   const q=EX.qs[EX.i];
   const dots=el('div',{class:'dots','aria-label':`${EX.qs.length}문제 중 ${EX.i+1}번째`},...EX.qs.map((x,i)=>el('span',{class:'dot'+(x.res?' '+x.res:'')+(i===EX.i?' cur':'')})));
   let prompt,lab=o=>o;
-  if(q.t==='gen'){
+  const tag=q.sec?el('span',{class:'tag wtag'},`${q.no}번`):el('span',{class:'tag wtag'},q.tag);
+  if(q.t==='tile'){
+    prompt=el('div',{class:'qp xqp',style:q.cs[0]?cvars(q.cs[0]):''},tag,el('p',{class:'ask xsec'},SEC[q.sec]),el('div',{class:'xh xw'},q.big),
+      q.sec==='hun'?el('div',{class:'muted'},'〈보기〉 一 (한 일)'):el('div',{class:'muted'},'〈보기〉 一日 (일일)'));
+  }else if(q.t==='gen'){
     const c0=q.cs[0];
-    prompt=el('div',{class:'qp xqp',style:c0?cvars(c0):''},el('span',{class:'tag wtag'},q.tag),el('div',{class:q.bigK?'xk':'xh xw'},q.big),el('p',{class:'ask'},q.ask));
+    const body=q.stem?stemEl(q.stem):el('div',{class:q.bigK?'xk':'xh xw'},q.sec==='mc'?`[ ${q.big} ]`:q.big);
+    prompt=el('div',{class:'qp xqp',style:c0?cvars(c0):''},tag,q.sec?el('p',{class:'ask xsec'},SEC[q.sec]):null,body,q.sec?null:el('p',{class:'ask'},q.ask));
+    if(q.sec)lab=(o,i)=>q.many||q.sec==='tb'?`${CIRC[i]} ${o}`:o;
   }else if(q.t==='stroke'){
     const box=el('div',{class:'xsv'});box.innerHTML=strokeSvg(q.c,q.c.tot,q.k,200);
     prompt=el('div',{class:'qp xqp',style:cvars(q.c)},el('span',{class:'tag wtag'},'필순'),box,el('p',{class:'ask'},`빨간 획은 몇 번째로 쓸까요? (모두 ${q.c.tot}획)`),el('div',{class:'muted'},say(q.c)));
@@ -1610,24 +1678,48 @@ function drawExam(){
       el('div',{class:'muted'},`뜻: ${q.f.m}`),el('p',{class:'ask'},'빈칸에 들어갈 한자는?'));
   }
   const oc=q.t==='gen'?(q.optH?'wo h':'wo'):q.t==='stroke'?'wo':'wo h';
-  const opts=el('div',{class:'opts4 xopts'+(q.t==='stroke'||q.optBig?' num':'')+(q.long?' long':'')},...q.opts.map(o=>el('button',{class:'opt',onclick:e=>answerExam(o,e.currentTarget)},el('span',{class:oc},lab(o)))));
-  const len=EX.jh?el('div',{class:'seg',role:'group','aria-label':'문제 수'},
-    el('button',{class:'btn sm','aria-pressed':String(!S.examFull),onclick:()=>{S.examFull=false;savePrefs();newExam()}},'연습 20문제'),
-    el('button',{class:'btn sm','aria-pressed':String(!!S.examFull),onclick:()=>{S.examFull=true;savePrefs();newExam()}},`실전 ${jhFull(EX.topK)}문제`)):null;
+  const opts=q.t==='tile'?tileEl(q):el('div',{class:'opts4 xopts'+(q.t==='stroke'||q.optBig?' num':'')+(q.long?' long':'')+(q.many?' many':'')+(q.sec==='tb'?' six':'')},...q.opts.map((o,i)=>el('button',{class:'opt',onclick:e=>answerExam(o,e.currentTarget)},el('span',{class:oc},lab(o,i)))));
+  const pb=(k,t)=>el('button',{class:'btn sm','aria-pressed':String(S.examSet===k),onclick:()=>{S.examSet=k;savePrefs();newExam()}},t);
+  const len=EX.jh?el('div',{class:'row xsets'},
+    el('div',{class:'seg',role:'group','aria-label':'문제 수'},
+      el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=false;savePrefs();newExam()}},'연습 20문제'),
+      el('button',{class:'btn sm','aria-pressed':String(S.examSet==='rand'&&!!S.examFull),onclick:()=>{S.examSet='rand';S.examFull=true;savePrefs();newExam()}},`실전 ${jhFull(EX.topK)}문제`)),
+    PAPERS.length?el('div',{class:'seg',role:'group','aria-label':'기출 시험지'},...PAPERS.map(P=>pb(P.id,`${P.name} 기출`))):null):null;
   $('#stage').replaceChildren(el('div',{class:'bar'},dots,len,el('div',{class:'muted',id:'qscore'},`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`)),prompt,opts,el('div',{class:'fb',id:'qfb'}));
+}
+function stemEl(st){
+  const m=st.match(/^(.*?)\[(.+?)\](.*)$/);
+  return el('p',{class:'wsen xstem'},m[1],el('span',{class:'xbr'},m[2]),m[3]);
+}
+function tileEl(q){
+  let k=0;const groups=q.parts.map(pt=>el('div',{class:'bslots'},...[...pt].map(()=>{const g=q.got[k++];return el('span',{class:'bslot'+(g?' on':'')},g?q.tiles[g.i]:'')})));
+  const n=q.ans.length;
+  const tiles=el('div',{class:'btiles'},...q.tiles.map((t,i)=>el('button',{class:'opt btile',disabled:q.res||q.got.some(g=>g.i===i)?true:false,onclick:()=>{if(q.res)return;q.got.push({i});
+    if(q.got.length===n)answerExam(q.got.map(g=>q.tiles[g.i]).join(''),null);else $('#bbox').replaceWith(tileEl(q))}},t)));
+  return el('div',{class:'bbox',id:'bbox'},el('div',{class:'xslots'},...groups),tiles,
+    el('div',{class:'row center'},el('button',{class:'btn',disabled:q.res||!q.got.length?true:false,onclick:()=>{q.got.pop();$('#bbox').replaceWith(tileEl(q))}},'⌫ 하나 지우기')));
 }
 function answerExam(o,btn){
   const q=EX.qs[EX.i];if(q.res)return;
-  const ok=o===q.ans;q.res=ok?'r':'w';
-  [...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans)b.classList.add('good')});
-  if(!ok)btn.classList.add('bad');
-  const cs=q.t==='gen'?q.cs:q.t==='stroke'?[q.c]:q.t==='anti'?[q.a,q.b]:[q.c];
+  const ok=o===q.ans||(q.alts||[]).includes(o);q.res=ok?'r':'w';
+  if(q.t==='tile'){$('#bbox').replaceWith(tileEl(q));const sl=$('#bbox .xslots');sl.classList.add(ok?'good':'bad');if(!ok)sl.after(el('div',{class:'bans'},'정답: ',el('b',{},q.parts.join(' '))));btn=$('#bbox')}
+  else{[...document.querySelectorAll('.opt')].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans)b.classList.add('good')});
+  if(!ok)btn.classList.add('bad');}
+  const cs=q.t==='gen'||q.t==='tile'?q.cs:q.t==='stroke'?[q.c]:q.t==='anti'?[q.a,q.b]:[q.c];
   if(ok){EX.right++;sfx.good();cs.forEach(hit);const rc=btn.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}else{sfx.bad();cs.forEach(miss)}
   document.querySelectorAll('.dot')[EX.i]?.classList.add(q.res);
   $('#qscore').textContent=`${EX.i+1}/${EX.qs.length} · 맞힌 문제 ${EX.right}`;
   const yay=ok?['딩동댕! ','최고야! ','멋져요! ','우와! '][Math.random()*4|0]:'정답은 ';
   let info;
-  if(q.t==='gen'){
+  if(q.t==='tile'){
+    info=el('div',{},el('div',{style:'font-size:20px'},`${yay}${q.big} (${q.parts.join(' ')})`),q.sec==='eum'?el('div',{class:'wchips'},...q.cs.map(c=>el('span',{class:'wchip',style:cvars(c)},el('b',{},c.h),say(c)))):null);
+    if(S.voice)speakText(q.parts.join(' '));
+  }else if(q.sec){
+    const ansL=q.many||q.sec==='tb'?`${CIRC[q.opts.indexOf(q.ans)]} ${q.ans}`:q.ans;
+    info=el('div',{},el('div',{style:'font-size:20px'},yay+ansL),q.info?el('div',{class:'muted',style:'font-size:16px'},q.info):null);
+    const br=$('.xstem .xbr');if(br&&q.sec==='rd')br.replaceChildren(el('ruby',{},br.textContent,el('rt',{},q.ans)));
+    if(S.voice&&q.sayT)speakText(q.sayT);
+  }else if(q.t==='gen'){
     info=el('div',{},el('div',{style:'font-size:20px'},yay+q.ans),q.info&&q.info!==q.ans?el('div',{class:'muted',style:'font-size:16px'},q.info):null);
     if(S.voice&&q.sayT)speakText(q.sayT.replace(/\//g,', '));
   }else if(q.t==='stroke'){
@@ -1651,6 +1743,7 @@ function answerExam(o,btn){
 function endExam(){
   const n=EX.qs.length,r=EX.right,need=Math.ceil(n*.7),pass=r>=need;
   if(pass)award();
+  if(EX.paper){showOv(pass?`${EX.paper.name} 기출 합격!`:'좋은 연습이었어요',`50문제 중 ${r}개 (${Math.round(r/n*100)}점) · 합격 기준 70점 (35개)`,newExam,pass);return}
   if(EX.jh){showOv(pass?'모의시험 합격!':'좋은 연습이었어요',`${n}문제 중 ${r}개 (${Math.round(r/n*100)}점) · 진흥회 합격 기준 70점`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newExam,pass);return}
   showOv(pass?'시험 문제 통과!':'좋은 연습이었어요',`${n}문제 중 ${r}개 맞혔어요`+(pass?'':` · ${need}개 이상 맞히면 도장을 받아요`),newExam,pass);
 }

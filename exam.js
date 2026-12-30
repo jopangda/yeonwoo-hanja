@@ -1,15 +1,21 @@
 /* 급수 시험: 종이 시험지를 그대로 옮긴 화면에 펜으로 답을 쓰고, 다 내면 글씨를 읽어 채점함.
-   새 회차는 EXAMS에 같은 꼴로 하나 더 넣으면 됨.
+   새 회차는 EXAMS에 같은 꼴로 하나 더 넣으면 첫 화면에 나오고, '섞은 시험지'에도 저절로 섞임.
    q 문제(| 는 시험지의 줄바꿈, 끝의 | 는 괄호가 다음 줄에 있음) · o 보기 · a 정답 번호 · ok 쓰기 정답(첫 번째가 대표) · ch 연습할 글자 */
+/* 시험지 틀: 뜻에 맞는 한자 10 · 바르게 읽기 10 · 〈보기〉에서 한자 찾기 10 · 훈음 쓰기 10 · 독음 쓰기 4 · 〈보기〉에서 독음 찾기 6 */
+const exParts=(word,read,findO,find,char,sound,bookO,book)=>[
+  {type:'pick',form:'word',ask:'※ [　　] 안의 뜻에 맞는 한자를 찾|아 번호를 쓰세요.',qs:word},
+  {type:'pick',form:'read',ask:'※ [　　]안의 한자어를 바르게 읽은|것을 찾아 번호를 쓰세요.',qs:read},
+  {type:'pick',form:'find',ask:'※ [　　　] 안의 뜻을 가진 한자를|〈보기〉에서 찾아 번호를 쓰세요.',o:findO,qs:find},
+  {type:'write',form:'char',ask:'※ 한자의 훈(뜻)과 음(소리)을 〈보기〉와|같이 한글로 쓰세요.',eg:'一　( 한　일 )',qs:char},
+  {type:'write',form:'char',ask:'※ 한자어의 독음(소리)을 〈보기〉와 같이|한글로 쓰세요.',eg:'一日 (　　일일　　)',qs:sound},
+  {type:'write',form:'find',ask:'※ [　　　] 안의 한자어의 독음(소리)을|〈보기〉에서 찾아 쓰세요.',o:bookO,qs:book}];
 const EXAMS=[{
   id:'e125-8',code:'E125-260822A',no:125,lv:'8급',name:'제125회 한자실력급수 8급',min:60,pass:35,
-  parts:[
-    {type:'pick',form:'word',ask:'※ [　　] 안의 뜻에 맞는 한자를 찾|아 번호를 쓰세요.',qs:[
+  parts:exParts([
       {ch:'水',q:'물',o:'木白九水',a:4},{ch:'山',q:'메',o:'女山六母',a:2},{ch:'門',q:'문',o:'門四中七',a:1},
       {ch:'子',q:'아들',o:'三十子小',a:3},{ch:'下',q:'아래',o:'土火八下',a:4},{ch:'月',q:'달',o:'二月五王',a:2},
       {ch:'父',q:'아버지',o:'父上人木',a:1},{ch:'日',q:'날',o:'王三日九',a:3},{ch:'一',q:'하나',o:'四白八一',a:4},
-      {ch:'口',q:'입',o:'月口十白',a:2}]},
-    {type:'pick',form:'read',ask:'※ [　　]안의 한자어를 바르게 읽은|것을 찾아 번호를 쓰세요.',qs:[
+      {ch:'口',q:'입',o:'月口十白',a:2}],[
       {ch:'人',q:'강아지는 냄새로 주[ 人 ]을 알아|봅니다.',o:'인식방한',a:1},
       {ch:'五',q:'우리 집은 이 아파트의 [ 五 ]층에|있습니다.',o:'일팔칠오',a:4},
       {ch:'八',q:'할머니께서는 내년에 [ 八 ]십 세|가 되십니다.',o:'삼팔오사',a:2},
@@ -19,8 +25,8 @@ const EXAMS=[{
       {ch:'女',q:'누나는 남[ 女 ] 공학 중학교에 다|니고 있습니다.',o:'녀인대군',a:1},
       {ch:'中',q:'공[ 中 ]에서 줄타기를 하는 광대|를 보았습니다.',o:'자중선기',a:2},
       {ch:'二',q:'반 대항 달리기에서 [ 二 ]등을 하|였습니다.',o:'칠백이일',a:3},
-      {ch:'六',q:'나는 1학년 [ 六 ]반입니다.',o:'이오구육',a:4}]},
-    {type:'pick',form:'find',ask:'※ [　　　] 안의 뜻을 가진 한자를|〈보기〉에서 찾아 번호를 쓰세요.',o:'五中六八人七二九女木',qs:[
+      {ch:'六',q:'나는 1학년 [ 六 ]반입니다.',o:'이오구육',a:4}],
+    '五中六八人七二九女木',[
       {ch:'九',q:'우리는 [아홉]시에 만나기로 약속|을 했습니다.|',a:8},
       {ch:'女',q:'단군신화에서 곰이 동굴에서 마늘|과 쑥을 먹으며 100일을 기다려|서 인간 [여자]인 웅녀로 변신했|다고 합니다.',a:9},
       {ch:'六',q:'방울토마토 [여섯] 개를 접시에|올려놓았습니다.',a:3},
@@ -30,25 +36,131 @@ const EXAMS=[{
       {ch:'人',q:'여러 [사람]의 의견을 모아 계획|을 세워 봅시다.',a:5},
       {ch:'中',q:'길 [가운데]에 차가 서 있었습니|다.',a:2},
       {ch:'七',q:'[일곱] 빛깔의 무지개가 매우 아|름답습니다.',a:6},
-      {ch:'八',q:'[여덟]시가 되어서야 아버지께서|집에 돌아오셨습니다.',a:4}]},
-    {type:'write',form:'char',ask:'※ 한자의 훈(뜻)과 음(소리)을 〈보기〉와|같이 한글로 쓰세요.',eg:'一　( 한　일 )',qs:[
+      {ch:'八',q:'[여덟]시가 되어서야 아버지께서|집에 돌아오셨습니다.',a:4}],[
       {ch:'母',ok:['어머니 모','어미 모']},{ch:'火',ok:['불 화']},{ch:'白',ok:['흰 백']},{ch:'小',ok:['작을 소']},{ch:'三',ok:['석 삼']},
-      {ch:'上',ok:['위 상','윗 상']},{ch:'四',ok:['넉 사']},{ch:'十',ok:['열 십']},{ch:'土',ok:['흙 토']},{ch:'王',ok:['임금 왕']}]},
-    {type:'write',form:'char',ask:'※ 한자어의 독음(소리)을 〈보기〉와 같이|한글로 쓰세요.',eg:'一日 (　　일일　　)',qs:[
-      {q:'水門',ok:['수문']},{q:'下山',ok:['하산']},{q:'父子',ok:['부자']},{q:'日月',ok:['일월']}]},
-    {type:'write',form:'find',ask:'※ [　　　] 안의 한자어의 독음(소리)을|〈보기〉에서 찾아 쓰세요.',o:['생활','식물','내용','공부','주의','학교'],qs:[
+      {ch:'上',ok:['위 상','윗 상']},{ch:'四',ok:['넉 사']},{ch:'十',ok:['열 십']},{ch:'土',ok:['흙 토']},{ch:'王',ok:['임금 왕']}],[
+      {q:'水門',ok:['수문']},{q:'下山',ok:['하산']},{q:'父子',ok:['부자']},{q:'日月',ok:['일월']}],
+    ['생활','식물','내용','공부','주의','학교'],[
       {q:'풀이나 꽃 등을 [植物]이라고 합|니다.',ok:['식물']},{q:'방학 중에도 규칙적인 [生活]을|해야 합니다.',ok:['생활']},
       {q:'바른 자세로 앉아서 [工夫]를 했|습니다.',ok:['공부']},{q:'책을 읽고 [內容]을 정리해 보았|습니다.',ok:['내용']},
-      {q:'물놀이를 할 때는 항상 [注意]해|야 합니다.',ok:['주의']},{q:'[學校]에서 돌아오자마자 숙제를|하였습니다.',ok:['학교']}]}
-  ]}];
-EXAMS.forEach(x=>{let n=0;x.parts.forEach(p=>p.qs.forEach(q=>{q.n=n++;q.p=p;q.type=p.type;if(p.type==='pick')q.o=[...(q.o||p.o)]}));x.qs=x.parts.flatMap(p=>p.qs)});
+      {q:'물놀이를 할 때는 항상 [注意]해|야 합니다.',ok:['주의']},{q:'[學校]에서 돌아오자마자 숙제를|하였습니다.',ok:['학교']}])
+},{
+  id:'e123-8',code:'E123-260228A',no:123,lv:'8급',name:'제123회 한자실력급수 8급',min:60,pass:35,
+  parts:exParts([
+      {ch:'月',q:'달',o:'火五十月',a:4},{ch:'木',q:'나무',o:'水木王一',a:2},{ch:'土',q:'흙',o:'土日女小',a:1},
+      {ch:'子',q:'아들',o:'中上子六',a:3},{ch:'五',q:'다섯',o:'白女口五',a:4},{ch:'小',q:'작다',o:'山小母九',a:2},
+      {ch:'父',q:'아버지',o:'門三八父',a:4},{ch:'二',q:'둘',o:'人土二七',a:3},{ch:'中',q:'가운데',o:'中下二水',a:1},
+      {ch:'八',q:'여덟',o:'木八上王',a:2}],[
+      {ch:'一',q:'[ 一 ]년이 지나 다시 봄이 찾아왔|습니다.',o:'이일사오',a:2},
+      {ch:'上',q:'하얀 눈이 온 세[ 上 ]을 뒤덮었습|니다.',o:'민풍전상',a:4},
+      {ch:'口',q:'친구와 공원 입[ 口 ]에서 만나기|로 하였습니다.',o:'구장소나',a:1},
+      {ch:'女',q:'[ 女 ]동생이 있었으면 좋겠습니다',o:'남친여참',a:3},
+      {ch:'王',q:'[ 王 ]이 말을 타고 사냥을 나갔습|니다.',o:'공왕상군',a:2},
+      {ch:'門',q:'나는 집을 나서면서 [ 門 ]을 잠갔|습니다.',o:'문방창신',a:1},
+      {ch:'火',q:'우리 반은 다음 주 [ 火 ]요일에|봄 소풍을 갑니다.',o:'금목수화',a:4},
+      {ch:'山',q:'[ 山 ]에 아카시아가 한창입니다.',o:'초굴산원',a:3},
+      {ch:'下',q:'밖에서는 [ 下 ]수도 공사를 하고|있어 매우 시끄럽습니다.',o:'하저배상',a:1},
+      {ch:'日',q:'오늘 하루 있었던 일을 [ 日 ]기로|썼습니다.',o:'만일기주',a:2}],
+    '日門女王火一上口下山',[
+      {ch:'口',q:'물고기가 먹이를 먹으려고 [입]을|뻐금거립니다.',a:8},
+      {ch:'山',q:'눈이 [산]과 땅을 덮고 있습니다.|',a:10},
+      {ch:'王',q:'[임금]님은 가마를 타고 궁으로|돌아갔습니다.',a:4},
+      {ch:'日',q:'산에 올라 [해]가 뜨는 것을 보았|습니다.',a:1},
+      {ch:'上',q:'구름 [위]를 날아다니는 새가 되|고 싶습니다.',a:7},
+      {ch:'女',q:'그 [여자]는 잘 웃지 않습니다.|',a:3},
+      {ch:'火',q:'[불]이 나지 않도록 항상 조심해|야 합니다.',a:5},
+      {ch:'下',q:'나무 그늘 [아래]에서 밥을 먹었|습니다.',a:9},
+      {ch:'門',q:'동생은 [문]을 열고 밖을 내다보|았습니다.',a:2},
+      {ch:'一',q:'밤하늘의 수많은 별들 사이에서|달은 [하나]뿐입니다.',a:6}],[
+      {ch:'六',ok:['여섯 륙','여섯 육']},{ch:'母',ok:['어머니 모','어미 모']},{ch:'四',ok:['넉 사']},{ch:'白',ok:['흰 백']},
+      {ch:'九',ok:['아홉 구']},{ch:'水',ok:['물 수']},{ch:'十',ok:['열 십']},{ch:'人',ok:['사람 인']},
+      {ch:'三',ok:['석 삼']},{ch:'七',ok:['일곱 칠']}],
+    [{q:'中小',ok:['중소']},{q:'五月',ok:['오월']},{q:'父子',ok:['부자']},{q:'土木',ok:['토목']}],
+    ['내용','친구','주의','식물','공부','학교'],[
+      {q:'이 [植物]은 더위를 잘 견딥니다.|',ok:['식물']},
+      {q:'이 이야기의 다음 [內容]을 상상|해 봅시다.',ok:['내용']},
+      {q:'새 학년이 되자 새로운 [親舊]들|을 많이 사귀었습니다.|',ok:['친구']},
+      {q:'수험생 [注意]사항을 꼼꼼히 읽|어보았습니다.',ok:['주의']},
+      {q:'[學校] 운동장에서 축구를 하였|습니다.',ok:['학교']},
+      {q:'도서관에는 책을 읽거나 [工夫]|하는 사람이 많이 있습니다.|',ok:['공부']}])
+},{
+  id:'e126-8',code:'E126-261121A',no:126,lv:'8급',name:'제126회 한자실력급수 8급',min:60,pass:35,
+  parts:exParts([
+      {ch:'人',q:'사람',o:'小三人八',a:3},{ch:'木',q:'나무',o:'木五下天',a:1},{ch:'四',q:'넷',o:'門子月四',a:4},
+      {ch:'中',q:'가운데',o:'大中上月',a:2},{ch:'口',q:'입',o:'父三口上',a:3},{ch:'女',q:'여자',o:'女中山一',a:1},
+      {ch:'十',q:'열',o:'水十白四',a:2},{ch:'火',q:'불',o:'六五九火',a:4},{ch:'小',q:'작다',o:'十中小二',a:3},
+      {ch:'五',q:'다섯',o:'五九子父',a:1}],[
+      {ch:'王',q:'[ 王 ]이 말을 타고 사냥을 나갔습|니다.',o:'공군토왕',a:4},
+      {ch:'六',q:'나는 1학년 [ 六 ]반입니다.',o:'팔육삼칠',a:2},
+      {ch:'母',q:'어버이날에 부[ 母 ]님께 카네이션|을 달아 드렸습니다.',o:'모부자녀',a:1},
+      {ch:'山',q:'[ 山 ]에 오르면 기분이 좋아집니다.',o:'절눈산수',a:3},
+      {ch:'門',q:'팔당댐의 수[ 門 ]을 열어 장마에|대비할 수 있었습니다.',o:'백문칠산',a:2},
+      {ch:'子',q:'할머니는 손[ 子 ]와 산책을 하고|있습니다.',o:'저녀구자',a:4},
+      {ch:'一',q:'누나는 한자 경시대회에서 [ 一 ]|등을 했습니다.',o:'이일삼중',a:2},
+      {ch:'上',q:'어제 내린 눈이 온 세[ 上 ]을 덮|었습니다.',o:'구하오상',a:4},
+      {ch:'七',q:'일주일은 [ 七 ]일입니다.',o:'력서칠팔',a:3},
+      {ch:'白',q:'나는 [ 白 ]설기 떡을 좋아합니다.',o:'백월일중',a:1}],
+    '門母六山王白子一上七',[
+      {ch:'母',q:'[어머니]는 은행에 근무하고 계십|니다.',a:2},
+      {ch:'山',q:'겨울방학에 우리 가족은 [산]으로|캠핑을 갈 계획입니다.|',a:4},
+      {ch:'上',q:'어질러져 있던 책상 [위]를 정리|하고 숙제를 시작했습니다.|',a:9},
+      {ch:'子',q:'이모는 [아들] 쌍둥이를 낳고 기|뻐하셨습니다.|',a:7},
+      {ch:'一',q:'우리집은 아파트 [일]층 입니다.|',a:8},
+      {ch:'六',q:'사촌 동생의 나이는 [여섯] 살입|니다.|',a:3},
+      {ch:'七',q:'무지개는 [일곱] 가지 빛깔을 가|지고 있습니다.|',a:10},
+      {ch:'白',q:'내 생일에 [흰]눈이 펑펑 내렸으|면 좋겠습니다.|',a:6},
+      {ch:'王',q:'[임금]님은 가마를 타고 궁으로|돌아갔습니다|',a:5},
+      {ch:'門',q:'찬바람이 불어 방[문]을 서둘러|닫았습니다.|',a:1}],[
+      {ch:'月',ok:['달 월']},{ch:'九',ok:['아홉 구']},{ch:'日',ok:['날 일','해 일']},{ch:'父',ok:['아버지 부','아비 부']},
+      {ch:'三',ok:['석 삼']},{ch:'八',ok:['여덟 팔']},{ch:'下',ok:['아래 하']},{ch:'二',ok:['두 이']},
+      {ch:'水',ok:['물 수']},{ch:'土',ok:['흙 토']}],
+    [{q:'人口',ok:['인구']},{q:'四十',ok:['사십']},{q:'火木',ok:['화목']},{q:'中小',ok:['중소']}],
+    ['친구','의견','문장','사물','선생','공부'],[
+      {q:'보고싶은 [親舊]에게 편지를 보|냈습니다.|',ok:['친구']},
+      {q:'한자 [工夫]는 하면 할수록 재|미있습니다.|',ok:['공부']},
+      {q:'우리 주변의 물건들을 [事物]이|라고 합니다.|',ok:['사물']},
+      {q:'그 [文章]을 정리해서 공책에|옮겨 적었습니다.|',ok:['문장']},
+      {q:'어머니는 동생의 [意見]을 존중|해주십니다.|',ok:['의견']},
+      {q:'[先生]님께서는 미소로 아침인|사를 해주셨습니다.|',ok:['선생']}])
+}];
+const exInit=x=>{let n=0;x.parts.forEach(p=>p.qs.forEach(q=>{q.n=n++;q.p=p;q.type=p.type;if(p.type==='pick')q.o=[...(q.o||p.o)]}));x.qs=x.parts.flatMap(p=>p.qs);return x};
+EXAMS.forEach(exInit);
+
+/* 섞은 시험지: 모든 회차에서 같은 유형끼리 섞어 새 시험지를 만듦. X에는 고른 문제만 남김
+   refs[유형] = [회차, 문제 번호, 보기 순서] · bo/bw = 〈보기〉 순서. 한 유형에 같은 글자가 두 번 나오지 않고, 바로 앞 시험지에 나온 문제는 뒤로 미룸 */
+const exKey=q=>q.ch||(q.p.form==='find'?q.ok[0]:q.q);
+function exShuffle(last){
+  const old=new Set(((last&&last.refs)||[]).flat().map(r=>r[0]+'/'+r[1])),used=new Set();
+  const refs=EXAMS[0].parts.map((p,i)=>{
+    const out=[],keys=new Set();let pool=shuffle(EXAMS.flatMap(e=>e.parts[i].qs.map(q=>({e,q}))));
+    while(out.length<p.qs.length){
+      pool=pool.filter(x=>!keys.has(exKey(x.q)));
+      const cost=x=>(used.has(exKey(x.q))?2:0)+(old.has(x.e.id+'/'+x.q.n)?1:0),x=pool.reduce((a,b)=>cost(b)<cost(a)?b:a);
+      out.push(x);keys.add(exKey(x.q));
+    }
+    keys.forEach(k=>used.add(k));
+    return out.map(({e,q})=>i<2?[e.id,q.n,shuffle([0,1,2,3]).join('')]:[e.id,q.n]);
+  });
+  const of=i=>refs[i].map(r=>exKey(EXAMS.find(e=>e.id===r[0]).qs[r[1]]));
+  return {refs,bo:shuffle(of(2)).join(''),bw:shuffle(of(5))};
+}
+function exMixed(x){
+  const parts=x.refs.map((l,i)=>{
+    const p={...EXAMS[0].parts[i]};if(i===2)p.o=x.bo;if(i===5)p.o=x.bw;
+    p.qs=l.map(([id,n,ord])=>{const {ch,q,a,ok,o}=EXAMS.find(e=>e.id===id).qs[n];
+      return ord?{ch,q,o:[...ord].map(k=>o[k]),a:ord.indexOf(a-1)+1}:i===2?{ch,q,a:x.bo.indexOf(ch)+1}:{ch,q,ok}});
+    return p});
+  return exInit({id:'mix',lv:EXAMS[0].lv,name:'섞은 시험지',min:60,pass:35,parts});
+}
 
 /* X = 풀고 있는 시험지. 획을 그을 때마다 저장되어 앱을 껐다 켜도 그대로 남음
    ink[쪽] = 획 목록(쪽 가로 폭을 1로 놓은 좌표) · read[문제] = 읽은 글자 · mark[문제] = true/false/null(못 읽음)
    step: run 푸는 중 · mark 채점 중 · done 결과 */
 let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false,exZ=1,exLast=null;
 const EXV=2;
-const exE=()=>EXAMS.find(e=>e.id===X.id);
+const exMade=new WeakMap();
+const exE=()=>{if(X.id!=='mix')return EXAMS.find(e=>e.id===X.id);if(!exMade.has(X))exMade.set(X,exMixed(X));return exMade.get(X)};
+const exName=id=>id==='mix'?'섞은 시험지':`제${(EXAMS.find(e=>e.id===id)||{no:'?'}).no}회`;
 const exSave=()=>save('hj-exam',X);
 const exBtn=(cls,on,...t)=>el('button',{class:'btn '+cls,onclick:on},...t);
 const exRight=()=>exE().qs.filter(q=>X.mark[q.n]===true).length;
@@ -58,7 +170,7 @@ const exAns=q=>q.type==='pick'?String(q.a):q.ok[0];
 const circ=i=>String.fromCharCode(0x2460+i);
 
 function newExam(){
-  if(!X){X=load('hj-exam',null);if(X&&(X.v!==EXV||!EXAMS.some(e=>e.id===X.id)))X=null}
+  if(!X){X=load('hj-exam',null);if(X&&X.v!==EXV)X=null;if(X){try{if(!exE())X=null}catch(e){X=null}}}
   clearInterval(exTick);
   exTick=setInterval(()=>{
     if(S.mode!=='exam'){clearInterval(exTick);return}
@@ -77,16 +189,19 @@ function exAsk(title,sub,yes,fn){
   ov.classList.add('show');
 }
 function exHome(){
-  const log=load('hj-exam-log',[]),e=EXAMS[EXAMS.length-1],on=X&&X.step!=='done';
-  const go=()=>{X={v:EXV,id:e.id,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exSave();exPaper()};
+  const log=load('hj-exam-log',[]),on=X&&X.step!=='done',e=EXAMS[0];
+  const go=id=>{const last=X&&X.refs?X:load('hj-exam-mix',null),m=id==='mix'?exShuffle(last):{};if(m.refs)save('hj-exam-mix',{refs:m.refs});
+    X={v:EXV,id,...m,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exHist=[];exSave();exPaper()};
+  const start=id=>()=>on?exAsk('새 시험지로 풀까요?',`풀던 ${exName(X.id)}에 쓴 답은 지워져요.`,'새 시험지',()=>go(id)):go(id);
   $('#stage').className='ex';
   $('#stage').replaceChildren(el('div',{class:'exhome'},
-    el('div',{class:'expaper'},el('h2',{},e.name),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
-      el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요. 손가락으로는 시험지를 넘기고, ＋ 크게를 누르거나 두 손가락을 벌리면 크게 보여요.'),
-      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-5).map(l=>`${l.date.slice(5).replace('-','/')} ${l.score}점`).join(' · ')):null),
-    on?exBtn('primary big',exPaper,X.step==='mark'?'채점 이어서 하기':'풀던 시험지 이어서 풀기'):null,
-    exBtn((on?'':'primary ')+'big',()=>on?exAsk('새 시험지로 풀까요?','쓰던 답은 지워져요.','새 시험지',go):go(),on||X?'새 시험지로 풀기':'시험 시작'),
-    X&&X.step==='done'?exBtn('big',exPaper,'채점한 시험지 보기'):null));
+    el('div',{class:'expaper'},el('h2',{},'한자실력급수 '+e.lv),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
+      el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요.'),
+      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-3).map(l=>`${exName(l.id).replace(' 시험지','')} ${l.score}점`).join(' · ')):null),
+    on?exBtn('primary big',exPaper,`풀던 ${exName(X.id)} ${X.step==='mark'?'채점 이어서 하기':'이어서 풀기'}`):null,
+    el('div',{class:'exnew'},exBtn((on?'':'primary ')+'big',start('mix'),'🔀 섞은 시험지 풀기'),el('p',{class:'muted'},`시험지 ${EXAMS.length}장의 문제를 섞어서 매번 새로 나와요`)),
+    el('div',{class:'exnew'},el('p',{class:'muted'},'받은 시험지 그대로 풀기'),el('div',{class:'row center'},...EXAMS.slice().sort((a,b)=>a.no-b.no).map(x=>exBtn('',start(x.id),`제${x.no}회`)))),
+    X&&X.step==='done'?exBtn('',exPaper,`채점한 ${exName(X.id)} 보기`):null));
 }
 
 /* ---------- 시험지 ---------- */
@@ -112,8 +227,8 @@ function exPages(e){
   const notes=['<u>문제지의 급수</u>가 맞는지 확인하세요.','<u>수험번호, 생년월일, 성명(이름)</u>을 정확하게 쓰세요.','감독 선생님의 <u>설명을 듣고 문제를 푸세요</u>.','정답을 <u>바르고 보기 좋게 쓰세요</u>.','필기구는 연필 또는 볼펜을 사용합니다.','답을 고칠 때는 <u>지우개로 지우고 다시 쓰거나</u>,<br><u>두 줄로 긋고 그 옆에 다시 쓰세요</u>.','마지막 문제 <u>50번까지 꼭 확인</u>하세요.','궁금한 것이 있으면 조용히 손을 들어 감독 선생님을 찾으세요.'];
   const ol=el('ol');ol.innerHTML=notes.map(t=>`<li>${t}</li>`).join('');
   const T=(cls,t)=>el('div',{class:cls},t);
-  const cover=[el('div',{class:'ctop'},T('code',e.code),T('oval',e.lv[0])),
-    el('div',{class:'ttl'},el('p',{},`제 ${e.no} 회`),el('h2',{},'한자실력급수 자격시험'),el('p',{},'(문제지 겸 답안지)')),
+  const cover=[el('div',{class:'ctop'},e.code?T('code',e.code):el('span'),T('oval',e.lv[0])),
+    el('div',{class:'ttl'},el('p',{},e.no?`제 ${e.no} 회`:e.name),el('h2',{},'한자실력급수 자격시험'),el('p',{},'(문제지 겸 답안지)')),
     el('div',{class:'info'},
       el('div',{class:'t1'},T('g','급수'),T('w3',e.lv),T('g r2','문항수'),T('r2',String(e.qs.length)),T('g','객'),T('','30'),T('g','주'),T('','20'),T('g','시험시간'),T('w3',`${e.min}분`),T('g','감독위원'),T('w3 sign','(서명)')),
       el('div',{class:'t2'},T('g','수험번호'),cells(14,[3,6,9]),T('g','생년월일'),birth,T('g','성명\n(이름)'),el('div',{class:'nm'},el('span'),el('div',{},T('g','(채점위원만 기록)\n점수'),el('div',{id:'exSc'}))))),
@@ -122,7 +237,7 @@ function exPages(e){
     el('div',{class:'org'},T('','사단법인 한자교육진흥회'),T('','한국한자실력평가원'))];
   const two=(l,r)=>el('div',{class:'cols'},el('div',{},...l),el('div',{},...r));
   return [['cover',cover],
-    ['p1',[el('div',{class:'frame'},el('div',{class:'hd'},`제${e.no}회 한자실력급수 〔 `,el('b',{},e.lv),' 〕 문제지'),two([T('blue','객관식 (1~30번)'),exAskEl(a),...Q(a)],[exAskEl(b),...Q(b)])),foot(1)]],
+    ['p1',[el('div',{class:'frame'},el('div',{class:'hd'},`${e.no?`제${e.no}회`:'섞은 시험지'} 한자실력급수 〔 `,el('b',{},e.lv),' 〕 문제지'),two([T('blue','객관식 (1~30번)'),exAskEl(a),...Q(a)],[exAskEl(b),...Q(b)])),foot(1)]],
     ['p2',[el('div',{class:'frame'},two([exAskEl(c),exBogi(el('div',{class:'b5'},...[...c.o].map((t,i)=>el('span',{},circ(i)+t)))),...Q(c).slice(0,5)],[...Q(c).slice(5),el('div',{class:'next'},el('u',{},'뒷면'),'에 있는 문제도 ',el('u',{},'꼭'),' 풀어주세요',el('br'),'➜ ➜ ➜ ➜ ➜')])),foot(2)]],
     ['p3',[el('div',{class:'frame'},two([T('blue','주관식 (31~50번)'),exAskEl(d),exBogi(d.eg),...Q(d),exAskEl(f),exBogi(f.eg),...Q(f)],[exAskEl(g),exBogi(el('div',{class:'b3'},...g.o.map(t=>el('span',{},t)))),...Q(g),el('div',{class:'bye'},'- 수고하셨습니다 -')])),foot(3)]]
   ].map(([k,kids],i)=>el('section',{class:'pg '+k,'data-p':i},el('div',{class:'in'},...kids),el('canvas',{class:'ink','aria-label':'답을 쓰는 시험지'})));

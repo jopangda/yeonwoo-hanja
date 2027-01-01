@@ -162,6 +162,7 @@ const exMade=new WeakMap();
 const exE=()=>{if(X.id!=='mix')return EXAMS.find(e=>e.id===X.id);if(!exMade.has(X))exMade.set(X,exMixed(X));return exMade.get(X)};
 const exName=id=>id==='mix'?'섞은 시험지':`제${(EXAMS.find(e=>e.id===id)||{no:'?'}).no}회`;
 const exSave=()=>save('hj-exam',X);
+const exTrace=()=>load('hj-exam-trace',0)===1; /* 따라쓰기: 한글로 쓰는 문제의 괄호에 연한 답을 보여 줌 */
 const exBtn=(cls,on,...t)=>el('button',{class:'btn '+cls,onclick:on},...t);
 const exRight=()=>exE().qs.filter(q=>X.mark[q.n]===true).length;
 const exScore=()=>Math.round(exRight()/exE().qs.length*100);
@@ -197,7 +198,7 @@ function exHome(){
   $('#stage').replaceChildren(el('div',{class:'exhome'},
     el('div',{class:'expaper'},el('h2',{},'한자실력급수 '+e.lv),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
       el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요.'),
-      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-3).map(l=>`${exName(l.id).replace(' 시험지','')} ${l.score}점`).join(' · ')):null),
+      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-3).map(l=>`${exName(l.id).replace(' 시험지','')} ${l.score}점${l.tr?'(따라쓰기)':''}`).join(' · ')):null),
     on?exBtn('primary big',exPaper,`풀던 ${exName(X.id)} ${X.step==='mark'?'채점 이어서 하기':'이어서 풀기'}`):null,
     el('div',{class:'exnew'},exBtn((on?'':'primary ')+'big',start('mix'),'🔀 섞은 시험지 풀기'),el('p',{class:'muted'},`시험지 ${EXAMS.length}장의 문제를 섞어서 매번 새로 나와요`)),
     el('div',{class:'exnew'},el('p',{class:'muted'},'받은 시험지 그대로 풀기'),el('div',{class:'row center'},...EXAMS.slice().sort((a,b)=>a.no-b.no).map(x=>exBtn('',start(x.id),`제${x.no}회`)))),
@@ -207,7 +208,7 @@ function exHome(){
 /* ---------- 시험지 ---------- */
 const exLines=(t,end)=>{const a=t.split('|');return a.map((s,i)=>el('div',{class:'ln'+(i<a.length-1&&!(i===a.length-2&&!a[i+1])?' j':'')},el('span',{},...exMarkup(s)),i===a.length-1?end:null))};
 const exMarkup=s=>s.split(/(\[[^\]　]+\])/).filter(Boolean).map(t=>t[0]==='['?['[',el('b',{},t.slice(1,-1)),']']:t).flat();
-const exBlank=(q,cls='')=>el('span',{class:'bl '+cls,'data-n':q.n},'(',el('i'),')');
+const exBlank=(q,cls='')=>el('span',{class:'bl '+cls,'data-n':q.n},'(',el('i',{},q.type==='pick'?null:el('span',{class:'gd','aria-hidden':'true'},q.ok[0])),')'); /* gd: 따라쓰기를 켜면 보이는 연한 답 */
 function exQEl(q){
   const f=q.p.form,no=el('span',{class:'no'},`${q.n+1}.`);
   const opts=()=>el('div',{class:'ln op'},el('span',{},...q.o.map((t,i)=>el('span',{},circ(i)+' '+t))),exBlank(q));
@@ -297,13 +298,14 @@ function exUndo(){
 }
 function exPaper(){
   const st=$('#stage'),run=X.step==='run';
-  st.className='ex sheet';
+  st.className='ex sheet'+(run&&exTrace()?' trace':'');
   exTool='pen';
   const pages=exPages(exE()),view=el('div',{id:'exView'},...pages);
   exZ=load('hj-exam-z',1);exLast=null;view.style.setProperty('--z',exZ);
   st.replaceChildren(el('div',{class:'exbar2',id:'exBar'},
       exBtn('sm',()=>{exSave();exHome()},'나가기'),
       run?el('button',{class:'btn sm fing','aria-pressed':String(exFinger),onclick:e=>{exFinger=!exFinger;document.querySelectorAll('#stage .ink').forEach(c=>c.style.touchAction=exFinger?'none':'');e.currentTarget.setAttribute('aria-pressed',String(exFinger));note(exFinger?'손가락으로도 써져요. 넘길 때는 두 손가락으로 밀어요.':'이제 펜으로만 써져요. 손가락으로는 시험지를 넘겨요.')}},'손가락 쓰기'):null,
+      run?el('button',{class:'btn sm fing','aria-pressed':String(exTrace()),onclick:e=>{const on=!exTrace();save('hj-exam-trace',on?1:0);st.classList.toggle('trace',on);e.currentTarget.setAttribute('aria-pressed',String(on));note(on?'31~50번 괄호에 연한 답이 나와요. 그 위에 따라 써요.':'연한 답을 숨겼어요.')}},'따라쓰기'):null,
       el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>view.scrollTo({top:pages[i].offsetTop-6,left:0,behavior:'smooth'}),t))),
       el('div',{class:'seg zm',role:'group','aria-label':'시험지 크기'},exBtn('sm',()=>exZoomBtn(-1),'－ 작게'),el('span',{id:'exZt'},Math.round(exZ*100)+'%'),exBtn('sm',()=>exZoomBtn(1),'＋ 크게')),
       run?el('span',{class:'tm'},'남은 시간 ',el('b',{id:'exTime'},exClock())):el('span',{class:'tm',id:'exRes'}),
@@ -355,7 +357,7 @@ function exInk(cv,p){
   cv.onpointerup=cv.onpointercancel=e=>{
     touches.delete(e.pointerId);
     if(!cur||e.pointerId!==pid)return;
-    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];exHist.push([p,cur]);all()}
+    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];exHist.push([p,cur]);if(p===3&&exTrace())X.tr=1;all()}
     cur=null;pid=null;ring(null);exSave();
   };
   /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */
@@ -461,20 +463,21 @@ async function exRegrade(){
 /* 채점이 바뀌면 점수 기록, 틀린 글자, 합격 도장도 맞춤 */
 function exChanged(was){
   const e=exE();
-  e.qs.forEach(q=>{if(was[q.n]===false&&X.mark[q.n]===true){const c=ALL.find(c=>c.h===q.ch);if(c)hit(c)}});
+  e.qs.forEach(q=>{if(was[q.n]===false&&X.mark[q.n]===true&&exOwn(q)){const c=ALL.find(c=>c.h===q.ch);if(c)hit(c)}});
   const l=load('hj-exam-log',[]);if(l.length){l[l.length-1].score=exScore();save('hj-exam-log',l)}
   const old=e.qs.filter(q=>was[q.n]===true).length;if(X.won==null)X.won=old>=e.pass;
   if(!X.won&&exRight()>=e.pass){X.won=true;award();showOv('시험 합격!',`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기')}
   exSave();
 }
+const exOwn=q=>!X.tr||q.type==='pick'; /* 따라 쓴 시험의 한글 답은 아는 글자·틀린 글자로 세지 않음 */
 const exUnsure=()=>exE().qs.filter(q=>X.mark[q.n]==null);
 function exSettle(){
   if(X.step==='mark'&&!exUnsure().length){
     X.step='done';const pass=exRight()>=exE().pass;
     if(!X.logged){
       X.logged=true;X.won=pass;
-      exE().qs.forEach(q=>{const c=ALL.find(c=>c.h===q.ch);if(c)(X.mark[q.n]?hit:miss)(c)});
-      save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore()}).slice(-30));
+      exE().qs.forEach(q=>{const c=exOwn(q)&&ALL.find(c=>c.h===q.ch);if(c)(X.mark[q.n]?hit:miss)(c)});
+      save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore(),...(X.tr?{tr:1}:{})}).slice(-30));
       if(pass)award();else logRound();
     }
     exSave();

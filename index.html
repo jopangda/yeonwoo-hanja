@@ -599,6 +599,15 @@ h1,.ovbox h2,.expaper h2{font-family:var(--title)}
 .exwr:not(:last-child){margin-bottom:2px}
 @media (orientation:landscape) and (min-width:740px){.exhome{flex-direction:row;max-width:1080px;gap:28px}.exhome>div{flex:1;min-width:0}.exhome>div+div{flex:0 1 44%}}
 @media (orientation:landscape) and (max-height:620px){.exhome>div{gap:10px}.expaper{padding:12px}.expaper p{margin-top:4px}.expaper h2{font-size:26px}}
+/* 시험 결과 */
+#stage.res{background:var(--bg)}
+.reslist{flex:1;min-height:0;overflow:auto;padding:14px 16px max(20px,env(safe-area-inset-bottom));width:100%;max-width:980px;margin:0 auto;box-sizing:border-box}
+.reslist h3{margin:0 0 6px 6px;font-size:22px}.reslist section{margin-bottom:20px}
+.reslist table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:3px solid var(--line);border-radius:20px;overflow:hidden;font-size:20px;table-layout:fixed}
+.reslist th,.reslist td{padding:10px 8px;text-align:center;white-space:nowrap}.reslist th{font-size:18px;font-weight:500;color:var(--muted);background:#F1F7FD}
+.reslist td{border-top:2px solid #E3EDF7;font-weight:500}.reslist td:nth-child(3){font-size:26px;font-weight:700;color:var(--ink)}.reslist td.pass{color:var(--good)}
+.reslist th:nth-child(2){width:27%}.reslist td small{display:block;font-size:18px;color:var(--muted)}
+.resno{text-align:center;font-size:22px;margin-top:20vh}
 /* 시작 버튼 */
 .exgo{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(27,36,71,.45);padding:20px;touch-action:none}
 .exgo .ovbox .btn{font-size:36px;padding:16px 64px;margin-top:10px}

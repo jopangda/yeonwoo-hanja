@@ -182,6 +182,8 @@ const exMade=new WeakMap();
 const exE=()=>{if(!X.refs)return EXAMS.find(e=>e.id===X.id);if(!exMade.has(X))exMade.set(X,exMixed(X));return exMade.get(X)};
 const exName=id=>id==='mix'?'섞은 시험지':id==='wrong'?'틀린 문제':`제${(EXAMS.find(e=>e.id===id)||{no:'?'}).no}회`;
 const exSave=()=>save('hj-exam',X);
+/* 시험 결과: [{at:채점한 때(ms), id, right, n, score, used:걸린 초, tr:따라쓰기}]. 예전 점수(hj-exam-log)는 사용자 요청으로 초기화해서 더 읽지 않음 */
+const exLog=()=>load('hj-exam-results',[]);
 const exTrace=()=>load('hj-exam-trace',0)===1; /* 따라쓰기: 한글로 쓰는 문제의 괄호에 연한 답을 보여 줌 */
 const exBtn=(cls,on,...t)=>el('button',{class:'btn '+cls,onclick:on},...t);
 const exRight=()=>exE().qs.filter(q=>X.mark[q.n]===true).length;
@@ -211,7 +213,7 @@ function exAsk(title,sub,yes,fn){
   ov.classList.add('show');
 }
 function exHome(){
-  const log=load('hj-exam-log',[]),on=X&&X.step!=='done',e=EXAMS[0];
+  const log=exLog(),on=X&&X.step!=='done',e=EXAMS[0];
   const wl=exWrongs(),open=()=>{exWait=X.step==='run'&&exE().min>0;exPaper()};
   const go=id=>{const last=X&&X.id==='mix'?X:load('hj-exam-mix',null),m=id==='mix'?exShuffle(last):id==='wrong'?exWrongPaper():{};if(id==='mix')save('hj-exam-mix',{refs:m.refs});
     X={v:EXV,id,...m,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exHist=[];exSave();open()};
@@ -220,14 +222,28 @@ function exHome(){
   $('#stage').replaceChildren(el('div',{class:'exhome'},el('div',{},
     el('div',{class:'expaper'},el('h2',{},'한자실력급수 '+e.lv),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
       el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요.'),
-      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-3).map(l=>`${exName(l.id).replace(' 시험지','')} ${l.score}점${l.tr?'(따라쓰기)':''}`).join(' · ')):null),
+      log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-1).map(l=>`${exName(l.id)} ${l.score}점${l.tr?'(따라쓰기)':''}`)):null),
     on?exBtn('primary big',open,`풀던 ${exName(X.id)} ${X.step==='mark'?'채점 이어서 하기':'이어서 풀기'}`):null,
     el('div',{class:'exnew'},exBtn((on?'':'primary ')+'big',start('mix'),'🔀 섞은 시험지 풀기'),el('p',{class:'muted'},`시험지 ${EXAMS.length}장의 문제를 섞어서 매번 새로 나와요`))),
     el('div',{},
     el('div',{class:'exnew'},el('p',{class:'muted'},'받은 시험지 그대로 풀기'),el('div',{class:'row center'},...EXAMS.slice().sort((a,b)=>a.no-b.no).map(x=>exBtn('',start(x.id),`제${x.no}회`)))),
     el('div',{class:'exnew exwr'},el('p',{class:'muted'},wl.length?`틀린 문제 ${wl.length}개가 모여 있어요`:'틀린 문제가 생기면 여기에 모여요'),
       wl.length?el('div',{class:'row center'},exBtn('',start('wrong'),'📝 틀린 문제만 풀기'),exBtn('',()=>exCopy(wl),'✏️ 5번씩 쓰기')):null),
-    X&&X.step==='done'?exBtn('',exPaper,`채점한 ${exName(X.id)} 보기`):null)));
+    el('div',{class:'row center'},exBtn('',exResults,'📊 시험 결과'),X&&X.step==='done'?exBtn('',exPaper,`채점한 ${exName(X.id)} 보기`):null))));
+}
+/* 시험 결과를 날짜별로 묶어 최근 것부터 한 화면에 */
+function exResults(){
+  const log=exLog().slice().reverse(),st=$('#stage'),days=[],p2=n=>String(n).padStart(2,'0');
+  log.forEach(l=>{const d=new Date(l.at),k=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`;if(!days.length||days[days.length-1].k!==k)days.push({k,l:[]});days[days.length-1].l.push({...l,d})});
+  const time=d=>`${d.getHours()<12?'오전':'오후'} ${d.getHours()%12||12}:${p2(d.getMinutes())}`;
+  const took=s=>s<60?`${s}초`:`${Math.round(s/60)}분`;
+  st.className='ex sheet res';
+  st.replaceChildren(el('div',{class:'exbar2'},exBtn('sm',()=>{exHome();fitStage()},'나가기'),el('span',{class:'cpn'},'시험 결과'),
+      log.length?el('span',{class:'tm'},`모두 ${log.length}번 · 최고 ${Math.max(...log.map(l=>l.score))}점`):null,
+      log.length?exBtn('sm',()=>exAsk('시험 결과를 모두 지울까요?','지우면 되돌릴 수 없어요. 도장과 틀린 문제는 그대로 있어요.','모두 지우기',()=>{save('hj-exam-results',[]);exResults()}),'점수 초기화'):null),
+    el('div',{class:'reslist'},...(log.length?days.map(g=>el('section',{},el('h3',{},g.k),el('table',{},
+      el('thead',{},el('tr',{},...['시간','시험지','점수','맞은 문제','걸린 시간'].map(t=>el('th',{scope:'col'},t)))),
+      el('tbody',{},...g.l.map(l=>el('tr',{},el('td',{},time(l.d)),el('td',{},exName(l.id),l.tr?el('small',{},' 따라쓰기'):null),el('td',{class:l.score>=70?'pass':''},`${l.score}점`),el('td',{},`${l.right} / ${l.n}`),el('td',{},took(l.used)))))))):[el('p',{class:'resno'},'아직 본 시험이 없어요. 시험을 보고 나면 여기에 날짜와 시간별로 나와요.')])));
 }
 
 /* ---------- 시험지 ---------- */
@@ -505,7 +521,7 @@ function exChanged(was){
   const e=exE();
   e.qs.forEach(q=>{if(was[q.n]===false&&X.mark[q.n]===true&&exOwn(q)){const c=ALL.find(c=>c.h===q.ch);if(c)hit(c)}});
   exCollect(e.qs.filter(q=>was[q.n]!==X.mark[q.n]),true);
-  const l=load('hj-exam-log',[]);if(l.length&&X.id!=='wrong'){l[l.length-1].score=exScore();save('hj-exam-log',l)}
+  const l=exLog(),me=X.at&&l.find(r=>r.at===X.at);if(me){me.right=exRight();me.score=exScore();save('hj-exam-results',l)}
   const old=e.qs.filter(q=>was[q.n]===true).length;if(X.won==null)X.won=old>=e.pass;
   if(!X.won&&exRight()>=e.pass){X.won=true;award();showOv('시험 합격!',`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기')}
   exSave();
@@ -519,7 +535,7 @@ function exSettle(){
       X.logged=true;X.won=pass;
       exE().qs.forEach(q=>{const c=exOwn(q)&&ALL.find(c=>c.h===q.ch);if(c)(X.mark[q.n]?hit:miss)(c)});
       exCollect(exE().qs);
-      if(X.id!=='wrong')save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore(),...(X.tr?{tr:1}:{})}).slice(-30));
+      if(X.id!=='wrong'){X.at=Date.now();save('hj-exam-results',exLog().concat({at:X.at,id:X.id,right:exRight(),n:exE().qs.length,score:exScore(),used:X.used,...(X.tr?{tr:1}:{})}).slice(-300))}
       if(pass)award();else logRound();
     }
     exSave();

@@ -523,7 +523,7 @@ function exChanged(was){
   exCollect(e.qs.filter(q=>was[q.n]!==X.mark[q.n]),true);
   const l=exLog(),me=X.at&&l.find(r=>r.at===X.at);if(me){me.right=exRight();me.score=exScore();save('hj-exam-results',l)}
   const old=e.qs.filter(q=>was[q.n]===true).length;if(X.won==null)X.won=old>=e.pass;
-  if(!X.won&&exRight()>=e.pass){X.won=true;award();showOv('시험 합격!',`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기')}
+  if(!X.won&&exRight()>=e.pass){X.won=true;award();showOv('시험 합격!',`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,'시험지 보기')}
   exSave();
 }
 const exOwn=q=>!X.tr||q.type==='pick'; /* 따라 쓴 시험의 한글 답은 아는 글자·틀린 글자로 세지 않음 */
@@ -548,7 +548,7 @@ const exMine=()=>{const k=new Set(exE().qs.filter(q=>X.mark[q.n]===false).map(ex
 function exResult(pass){
   const m=exMine(),e=exE(),sub=`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`;
   const go=exBtn('primary big',()=>{hideOv();exCopy(exMine())},`틀린 문제 ${m.length}개 5번씩 쓰기`);
-  if(pass){showOv(X.id==='wrong'?'모두 맞혔어요!':'시험 합격!',sub,()=>{},true,null,'시험지 보기');if(m.length){$('#ov .row .primary').classList.remove('primary');$('#ov .row').prepend(go)}return}
+  if(pass){showOv(X.id==='wrong'?'모두 맞혔어요!':'시험 합격!',sub,()=>{},true,'시험지 보기');if(m.length){$('#ov .row .primary').classList.remove('primary');$('#ov .row').prepend(go)}return}
   $('#ov').replaceChildren(el('div',{class:'ovbox',role:'dialog','aria-modal':'true','aria-label':'채점 결과'},el('h2',{},'끝까지 풀었어요!'),el('p',{class:'muted'},sub),el('div',{class:'row center',style:'margin-top:12px'},m.length?go:null,exBtn('big',hideOv,'시험지 보기'))));
   $('#ov').classList.add('show');
 }

@@ -2,7 +2,7 @@
 # claude.ai에 올릴 폴더를 만듦: sh claude-ai/build.sh <나갈 폴더>
 set -e
 cd "$(dirname "$0")/.."; out="$1"; mkdir -p "$out"
-cp exam.js drill.js idioms.js hanzi-writer.min.js strokes.js dad-mini.jpg pair-mini.jpg yeonu-mini.jpg yeonu-mini-face.jpg "$out/"
+cp exam.js drill.js idioms.js hanzi-writer.min.js strokes.js yeonu-mini.jpg yeonu-mini-face.jpg "$out/"
 cp claude-ai/host.js "$out/"
 sed -e 's#<script src="config.js"></script>#<script src="host.js"></script>#' \
     -e '/rel="manifest"/d' -e '/apple-touch-icon/d' -e '/<link rel="icon"/d' -e 's/, viewport-fit=cover//' \

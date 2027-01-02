@@ -73,10 +73,6 @@ h1{margin:0;font-size:28px;font-weight:400;letter-spacing:-.5px;text-wrap:balanc
 .seg{display:flex;gap:3px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:3px}
 .seg .btn{border:0;border-radius:10px}
 .seg .btn[aria-pressed="true"],.bar>.btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.players{display:flex;gap:8px}
-.pl{padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
-.pl b{font-weight:400;color:var(--seal);font-size:22px;font-variant-numeric:tabular-nums}
-.pl.on{border-color:var(--seal);box-shadow:0 0 0 3px rgba(210,56,42,.22)}
 .count{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* flip cards */
@@ -175,8 +171,6 @@ h1{color:var(--ink);text-shadow:0 2px 0 #fff}
 .seg{border:3px solid #fff;border-radius:999px;box-shadow:0 3px 0 var(--line)}
 .seg .btn{border-radius:999px;box-shadow:none}
 .seg .btn[aria-pressed="true"],.bar>.btn[aria-pressed="true"]{background:var(--c7);color:#fff;border-color:#fff}
-.pl{border:3px solid #fff;border-radius:999px;box-shadow:0 3px 0 var(--line)}
-.pl.on{border-color:var(--seal);box-shadow:0 3px 0 var(--seal);animation:bob 1.2s ease-in-out infinite}
 .fc,.face{border-radius:22px}
 .mcard .back{background:linear-gradient(135deg,#FFD3E6,#D3E6FF 55%,#D9F7E4) ;border:4px solid #fff;box-shadow:0 5px 0 var(--line)}
 .mcard .back::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.8) 2px,transparent 2.5px) 0 0/16px 16px}
@@ -216,7 +210,6 @@ h1{color:var(--ink);text-shadow:0 2px 0 #fff}
 .ovph{width:104px;height:104px;border-radius:50%;object-fit:cover;border:5px solid var(--sun);box-shadow:0 4px 0 var(--line)}
 .ovph.mini{object-fit:contain;background:#fff;border-radius:24px;width:128px;height:128px}
 .mark.ph{background:#fff}
-.plph{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px}
 /* ---- 태블릿(갤럭시 탭 S9 FE·아이패드 프로) 가로 화면 ---- */
 html,body{overscroll-behavior:none}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -248,13 +241,9 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fig img{width:124px;height:124px;object-fit:contain;background:#fff;border-radius:24px;border:4px solid var(--sun);box-shadow:0 4px 0 var(--line)}
 .fig.win img{animation:hop .55s ease-in-out infinite alternate}
 .fig.win .top{animation:hop .55s ease-in-out infinite alternate}
-.fig.lose img{width:94px;height:94px;transform:rotate(-9deg);filter:saturate(.55);border-color:var(--line)}
 .fig .say{font-size:15px;background:var(--bg);border-radius:14px;padding:4px 12px;margin-top:8px;white-space:nowrap}
 .fig.win .say{background:var(--sun)}
-.tear{position:absolute;font-family:var(--emoji);font-size:18px;top:62px;animation:tear 1s linear infinite;pointer-events:none}
-.tear.l{left:calc(50% - 26px)}.tear.r{left:calc(50% + 8px);animation-delay:.5s}
 @keyframes hop{to{transform:translateY(-12px) rotate(3deg)}}
-@keyframes tear{from{transform:translateY(0);opacity:1}to{transform:translateY(44px);opacity:0}}
 .seal.sm{width:92px;height:92px;border-width:5px;border-radius:50%;margin:0}
 .seal.sm span:first-child{font-size:26px}.seal.sm span:last-child{font-size:15px}.gift{display:flex;align-items:center;gap:12px;background:var(--sun);border-radius:20px;padding:10px 16px;margin:6px 0;text-align:left;font-size:19px;animation:hop .6s ease-in-out infinite alternate}
 .gift span{font-family:var(--emoji);font-size:44px;line-height:1}
@@ -491,7 +480,7 @@ h1,.ovbox h2,.expaper h2{font-family:var(--title)}
 .seg .btn[aria-pressed="true"],.bar>.btn[aria-pressed="true"],.fing[aria-pressed="true"]{background:var(--blue)}
 .crown b{color:#8A5A00}.mile{color:#5B34B5}
 .exbar2 .tm b,.mkd{color:var(--seal)}
-.stampbox b,.pl b,.newfr,.gift b,.count{font-weight:700}
+.stampbox b,.newfr,.gift b,.count{font-weight:700}
 .btn.sm,.dtype,.exbar2 .tm,.zm span{font-size:18px}
 .chip,.chip small,.levels .chip{font-size:18px}.chip small{opacity:1;font-weight:500}
 .brand small,.ptitle,.muted,.ask{font-size:18px}
@@ -994,14 +983,14 @@ ALL.forEach(c=>{const o=OFF[c.h]||['',0,''];c.rad=o[0];c.tot=o[1];c.full=o[2]});
 function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='hj-stamps'||k==='hj-known'||k==='hj-wrong'||k==='hj-idiom')touchState()}
 var stateReady=false,stT=null,stDirty=false;
-const S=Object.assign({mode:'match',levels:['8'],pairs:6,players:1,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
+const S=Object.assign({mode:'match',levels:['8'],pairs:6,sfx:true,voice:true,order:'mix',unknownOnly:false},load('hj-prefs',{}));
 let stamps=load('hj-stamps',0);
 let known=new Set(load('hj-known',[]));
 let wrong=load('hj-wrong',{});
 S.review=false;
 const FRIENDS=[['🐭','쥐','子'],['🐮','소','丑'],['🐯','호랑이','寅'],['🐰','토끼','卯'],['🐲','용','辰'],['🐍','뱀','巳'],['🐴','말','午'],['🐑','양','未'],['🐵','원숭이','申'],['🐔','닭','酉'],['🐶','개','戌'],['🐷','돼지','亥'],['🐢','거북이',''],['🐦','제비',''],['🐸','청개구리',''],['🦌','사슴',''],['🧚','선녀',''],['👹','도깨비',''],['🌞','해님',''],['🌙','달님','']];
 const frName=f=>f[1]+(f[2]?' '+f[2]:'');
-function savePrefs(){save('hj-prefs',{igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
+function savePrefs(){save('hj-prefs',{igroup:S.igroup,mode:S.mode,levels:S.levels,pairs:S.pairs,sfx:S.sfx,voice:S.voice,order:S.order,unknownOnly:S.unknownOnly})}
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -1212,18 +1201,8 @@ async function syncCal(){
   calBusy=false;
 }
 const pick1=a=>a[Math.random()*a.length|0];
-function fig(src,kind,top,say){return el('div',{class:'fig '+kind},el('div',{class:'top','aria-hidden':'true'},top),el('img',{src,alt:''}),kind==='lose'?[el('span',{class:'tear l','aria-hidden':'true'},'💧'),el('span',{class:'tear r','aria-hidden':'true'},'💧')]:null,el('div',{class:'say'},say))}
-function sceneEl(sc,sealEl){
-  const Y=own||'yeonu-mini.jpg',D='dad-mini.jpg';
-  if(sc&&sc.type==='duel'){
-    if(sc.winner===2)return el('div',{class:'duel'},el('div',{class:'fig win'},el('div',{class:'top','aria-hidden':'true'},'🤝'),el('img',{src:'pair-mini.jpg',style:'width:150px;height:150px',alt:''}),el('div',{class:'say'},'사이좋게 비겼어요')),sealEl);
-    const yw=sc.winner===0;
-    return el('div',{class:'duel'},
-      fig(Y,yw?'win':'lose',yw?'👑':'😢',yw?pick1(['야호! 내가 이겼다!','내가 한자 대장!','신난다!']):pick1(['아깝다! 한 판 더!','다음엔 꼭 이길 거야'])),
-      fig(D,yw?'lose':'win',yw?'😭':'👑',yw?pick1(['으앙, 졌다…','힝… 한 판 더!','연우 너무 잘해…']):pick1(['아빠가 이겼다!','한 판 더 할까?'])),sealEl);
-  }
-  return el('div',{class:'duel'},fig(Y,'win','⭐',pick1(['참 잘했어요!','최고야!','해냈다!'])),sealEl);
-}
+function fig(src,kind,top,say){return el('div',{class:'fig '+kind},el('div',{class:'top','aria-hidden':'true'},top),el('img',{src,alt:''}),el('div',{class:'say'},say))}
+function sceneEl(sealEl){return el('div',{class:'duel'},fig(own||'yeonu-mini.jpg','win','⭐',pick1(['참 잘했어요!','최고야!','해냈다!'])),sealEl)}
 /* 도장 20개를 다 모으면 왕관 1개로 바뀌고 도장판은 0부터 다시 시작 (stamps는 지금까지 받은 전체 개수) */
 const curStamp=()=>((stamps-1)%FRIENDS.length)+1;
 function milestone(){
@@ -1232,10 +1211,10 @@ function milestone(){
   if(c===FRIENDS.length)return `친구 20명 완성! 왕관 ${stamps/FRIENDS.length}개째 👑 도장판은 0부터 다시 시작해요`;
   return null;
 }
-function showOv(title,sub,again,stamp=true,scene=null,label='한 번 더'){
+function showOv(title,sub,again,stamp=true,label='한 번 더'){
   const ov=$('#ov');
   ov.replaceChildren(el('div',{class:'ovbox',role:'dialog','aria-modal':'true','aria-label':title},
-    stamp?sceneEl(scene,el('div',{class:'seal sm','aria-hidden':'true'},el('span',{},'참'),el('span',{},'잘했어요'))):null,
+    stamp?sceneEl(el('div',{class:'seal sm','aria-hidden':'true'},el('span',{},'참'),el('span',{},'잘했어요'))):null,
     el('h2',{},title),
     el('p',{class:'muted'},sub),
     stamp?el('p',{},`도장 ${curStamp()}개째!`):null,
@@ -1358,15 +1337,12 @@ function newMatch(){
   const p=pool(),n=Math.min(S.pairs,p.length);
   const picks=shuffle(p).slice(0,n);
   const cards=shuffle(picks.flatMap(c=>[{c,side:'h'},{c,side:'p'}])).map((x,i)=>({...x,i,open:false,done:false}));
-  M={cards,first:null,lock:false,moves:0,found:0,n,turn:0,score:[0,0]};
+  M={cards,first:null,lock:false,moves:0,found:0,n};
   drawMatch();
 }
 function drawMatch(){
   const opts=el('div',{class:'bar'},
     el('div',{class:'seg',role:'group','aria-label':'카드 수'},...[4,6,9].map(k=>el('button',{class:'btn sm','aria-pressed':String(S.pairs===k),onclick:()=>{S.pairs=k;savePrefs();newMatch()}},`${k}쌍`))),
-    el('div',{class:'seg',role:'group','aria-label':'인원'},
-      el('button',{class:'btn sm','aria-pressed':String(S.players===1),onclick:()=>{S.players=1;savePrefs();newMatch()}},'혼자'),
-      el('button',{class:'btn sm','aria-pressed':String(S.players===2),onclick:()=>{S.players=2;savePrefs();newMatch()}},'연우 vs 아빠')),
     el('button',{class:'btn sm',onclick:newMatch},'새 판'));
   const grid=el('div',{class:'grid',id:'mgrid'},...M.cards.map(card=>{
     const c=card.c;
@@ -1382,13 +1358,7 @@ function drawMatch(){
 }
 function drawStatus(){
   const s=$('#mstatus');if(!s)return;
-  if(S.players===2){
-    s.replaceChildren(
-      el('div',{class:'players'},...['연우','아빠'].map((nm,i)=>el('div',{class:'pl'+(M.turn===i?' on':'')},i===0&&photo?el('img',{class:'plph',src:photo,alt:''}):i===1?el('img',{class:'plph',src:'dad-mini-face.jpg',alt:''}):null,nm,' ',el('b',{},M.score[i])))),
-      el('div',{style:'font-size:22px'},M.turn===0?'연우 차례!':'아빠 차례!'));
-  }else{
-    s.replaceChildren(el('div',{},'찾은 짝 ',el('b',{style:'font-weight:400;font-size:22px;color:var(--seal)'},`${M.found} / ${M.n}`)),el('div',{class:'muted'},`뒤집은 횟수 ${M.moves}`));
-  }
+  s.replaceChildren(el('div',{},'찾은 짝 ',el('b',{style:'font-weight:400;font-size:22px;color:var(--seal)'},`${M.found} / ${M.n}`)),el('div',{class:'muted'},`뒤집은 횟수 ${M.moves}`));
 }
 function flipM(card){
   if(M.lock||card.open||card.done)return;
@@ -1398,7 +1368,7 @@ function flipM(card){
   if(!M.first){M.first=card;return}
   const a=M.first,b=card;M.first=null;M.moves++;
   if(a.c.id===b.c.id){
-    a.done=b.done=true;M.found++;M.score[M.turn]++;
+    a.done=b.done=true;M.found++;
     setTimeout(()=>{a.node.classList.add('done');b.node.classList.add('done')},380);
     logChar(a.c,true);sfx.good();speak(a.c);toast(a.c);drawStatus();{const rc=b.node.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+rc.height/2)}
     if(M.found===M.n)setTimeout(endMatch,1500);
@@ -1406,15 +1376,12 @@ function flipM(card){
     M.lock=true;drawStatus();
     setTimeout(()=>{
       [a,b].forEach(x=>{x.open=false;x.node.classList.remove('open');x.node.setAttribute('aria-label','뒤집힌 카드');x.node.classList.add('shake');setTimeout(()=>x.node.classList.remove('shake'),420)});
-      sfx.bad();if(S.players===2)M.turn=1-M.turn;M.lock=false;drawStatus();
+      sfx.bad();M.lock=false;drawStatus();
     },1150);
   }
 }
 function endMatch(){
-  let title,sub;
-  if(S.players===2){const [y,d]=M.score;title=y>d?'연우 승리!':y<d?'아빠 승리!':'비겼어요!';sub=`연우 ${y} : ${d} 아빠`}
-  else{title='다 찾았어요!';sub=`${M.n}쌍을 ${M.moves}번 만에 찾았어요`}
-  award();showOv(title,sub,newMatch,true,S.players===2?{type:'duel',winner:M.score[0]>M.score[1]?0:M.score[0]<M.score[1]?1:2}:null);
+  award();showOv('다 찾았어요!',`${M.n}쌍을 ${M.moves}번 만에 찾았어요`,newMatch);
 }
 
 /* ---------- 카드 공부 ---------- */
@@ -1611,7 +1578,7 @@ function start(data){
   try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
   renderLevels();renderTabs();renderTools();startMode();
 }
-try{window.claude?.hot?.snapshot?.(()=>({mode:S.mode,levels:S.levels,pairs:S.pairs,players:S.players}))}catch(e){}
+try{window.claude?.hot?.snapshot?.(()=>({mode:S.mode,levels:S.levels,pairs:S.pairs}))}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 </script>
 </body>

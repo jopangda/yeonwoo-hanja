@@ -594,6 +594,32 @@ h1,.ovbox h2,.expaper h2{font-family:var(--title)}
 .fix small{display:block;font-size:.7em;font-weight:700;color:#3C3C3C}
 .bl.wide .fix{right:auto;left:calc(100% + .1em);bottom:auto;top:50%;transform:translateY(-50%)}
 .q.find .bl .fix{right:calc(100% + .35em);bottom:auto;top:50%;transform:translateY(-50%);text-align:right}
+/* 시험 첫 화면: 가로에서는 두 단으로 나눠 글자가 줄지 않게 */
+.exhome>div{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+.exwr:not(:last-child){margin-bottom:2px}
+@media (orientation:landscape) and (min-width:740px){.exhome{flex-direction:row;max-width:1080px;gap:28px}.exhome>div{flex:1;min-width:0}.exhome>div+div{flex:0 1 44%}}
+@media (orientation:landscape) and (max-height:620px){.exhome>div{gap:10px}.expaper{padding:12px}.expaper p{margin-top:4px}.expaper h2{font-size:26px}}
+/* 시작 버튼 */
+.exgo{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(27,36,71,.45);padding:20px;touch-action:none}
+.exgo .ovbox .btn{font-size:36px;padding:16px 64px;margin-top:10px}
+.exgo~.expad,.sheet:has(.exgo) .expad{display:none}
+/* 틀린 문제 시험지와 5번씩 쓰기 */
+.cin{display:flex;flex-direction:column;justify-content:space-between;min-height:min-content}
+.cpn{font-size:20px}
+#stage.copy{background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+.copy .exbar2 .tm b{font-size:26px;font-weight:700}
+.model{flex:none;display:flex;align-items:center;justify-content:center;gap:28px;padding:8px 12px 4px}
+.model b{font:700 clamp(54px,11vmin,110px)/1.1 "Noto Serif KR","Batang",serif}.model span{font-size:clamp(30px,6vmin,60px)}
+.cells5{position:relative;flex:1;min-height:0;display:grid;gap:12px;margin:6px 16px;--c:5;--r:1;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr))}
+.cells5.two{--c:3;--r:2}.cells5.long{--c:2;--r:3}
+.cells5 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.cell{container-type:size;display:grid;place-items:center;background:#fff;border:3px solid var(--line);border-radius:18px;overflow:hidden}
+.cell.ok{border-color:var(--good)}
+.cell span{font:500 min(82cqh,calc(94cqw/var(--n)))/1 "Noto Sans KR",sans-serif;color:#B4BBC8;white-space:nowrap}
+.one .cell span{font-family:"Noto Serif KR","Noto Sans KR",serif;font-weight:700}
+.cpb{flex:none;padding:8px 12px max(12px,env(safe-area-inset-bottom))}
+.cpb .btn:disabled{opacity:.45}
+@media (orientation:portrait){.cells5.one,.cells5.two{--c:2;--r:3}.cells5.long{--c:1;--r:5}}
 </style>
 </head>
 <body>

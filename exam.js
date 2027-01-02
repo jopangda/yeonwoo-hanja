@@ -150,17 +150,37 @@ function exMixed(x){
     p.qs=l.map(([id,n,ord])=>{const {ch,q,a,ok,o}=EXAMS.find(e=>e.id===id).qs[n];
       return ord?{ch,q,o:[...ord].map(k=>o[k]),a:ord.indexOf(a-1)+1}:i===2?{ch,q,a:x.bo.indexOf(ch)+1}:{ch,q,ok}});
     return p});
-  return exInit({id:'mix',lv:EXAMS[0].lv,name:'섞은 시험지',min:60,pass:35,parts});
+  return exInit(x.id==='wrong'?{id:'wrong',lv:EXAMS[0].lv,name:'틀린 문제',min:0,pass:x.refs.flat().length,parts}:{id:'mix',lv:EXAMS[0].lv,name:'섞은 시험지',min:60,pass:35,parts});
+}
+/* 틀린 문제 모음(hj-exam-wrong): [{p:유형, k:글자나 낱말, r:[회차, 문제 번호], w:5번 썼으면 1}]
+   시험에서 틀리면 들어가고 같은 유형의 같은 글자를 다시 맞히면 빠짐 */
+const exWrongs=()=>(load('hj-exam-wrong',null)||[]).filter(w=>{const e=EXAMS.find(e=>e.id===w.r[0]);return e&&e.qs[w.r[1]]&&e.parts[w.p]});
+const exWKey=q=>{const e=exE();return e.parts.indexOf(q.p)+'/'+exKey(q)};
+function exCollect(qs,force){
+  const e=exE(),l=exWrongs();
+  qs.forEach(q=>{
+    const p=e.parts.indexOf(q.p),k=exKey(q),i=l.findIndex(w=>w.p===p&&w.k===k);
+    if(X.mark[q.n]===false){if(i>=0)l[i].w=0;else l.push({p,k,r:X.refs?X.refs[p][q.p.qs.indexOf(q)].slice(0,2):[X.id,q.n],w:0})}
+    else if(X.mark[q.n]===true&&i>=0&&(force||X.id==='wrong'||exOwn(q)))l.splice(i,1);
+  });
+  save('hj-exam-wrong',l);
+}
+/* 모은 문제로 시험지를 만듦. 유형마다 종이 한 쪽에 들어가는 만큼만 넣고 나머지는 다음에 */
+function exWrongPaper(){
+  const l=shuffle(exWrongs()),refs=EXAMS[0].parts.map((p,i)=>l.filter(w=>w.p===i).slice(0,p.qs.length).map(w=>i<2?[...w.r,shuffle([0,1,2,3]).join('')]:[...w.r]));
+  const keys=i=>refs[i].map(r=>exKey(EXAMS.find(e=>e.id===r[0]).qs[r[1]]));
+  const fill=(i,n)=>{const a=keys(i);return shuffle([...a,...shuffle([...new Set(EXAMS.flatMap(e=>e.parts[i].qs.map(exKey)))].filter(k=>!a.includes(k))).slice(0,n-a.length)])};
+  return {refs,bo:fill(2,10).join(''),bw:fill(5,6)};
 }
 
 /* X = 풀고 있는 시험지. 획을 그을 때마다 저장되어 앱을 껐다 켜도 그대로 남음
    ink[쪽] = 획 목록(쪽 가로 폭을 1로 놓은 좌표) · read[문제] = 읽은 글자 · mark[문제] = true/false/null(못 읽음)
    step: run 푸는 중 · mark 채점 중 · done 결과 */
-let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false,exZ=1,exLast=null;
+let X=null,exTick=null,exTool='pen',exFinger=false,exBusy=false,exZ=1,exLast=null,exWait=false; /* exWait: 시작 버튼을 누르기 전 */
 const EXV=2;
 const exMade=new WeakMap();
-const exE=()=>{if(X.id!=='mix')return EXAMS.find(e=>e.id===X.id);if(!exMade.has(X))exMade.set(X,exMixed(X));return exMade.get(X)};
-const exName=id=>id==='mix'?'섞은 시험지':`제${(EXAMS.find(e=>e.id===id)||{no:'?'}).no}회`;
+const exE=()=>{if(!X.refs)return EXAMS.find(e=>e.id===X.id);if(!exMade.has(X))exMade.set(X,exMixed(X));return exMade.get(X)};
+const exName=id=>id==='mix'?'섞은 시험지':id==='wrong'?'틀린 문제':`제${(EXAMS.find(e=>e.id===id)||{no:'?'}).no}회`;
 const exSave=()=>save('hj-exam',X);
 const exTrace=()=>load('hj-exam-trace',0)===1; /* 따라쓰기: 한글로 쓰는 문제의 괄호에 연한 답을 보여 줌 */
 const exBtn=(cls,on,...t)=>el('button',{class:'btn '+cls,onclick:on},...t);
@@ -172,11 +192,12 @@ const circ=i=>String.fromCharCode(0x2460+i);
 
 function newExam(){
   if(!X){X=load('hj-exam',null);if(X&&X.v!==EXV)X=null;if(X){try{if(!exE())X=null}catch(e){X=null}}}
+  if(load('hj-exam-wrong',null)===null){save('hj-exam-wrong',[]);if(X&&X.step==='done')exCollect(exE().qs)}
   clearInterval(exTick);
   exTick=setInterval(()=>{
     if(S.mode!=='exam'){clearInterval(exTick);return}
     const t=$('#exTime');
-    if(!X||X.step!=='run'||document.hidden||!t||$('#ov').classList.contains('show'))return;
+    if(!X||exWait||X.step!=='run'||document.hidden||!t||$('#ov').classList.contains('show'))return;
     X.used++;if(X.used%10===0)exSave();
     t.textContent=exClock();
     if(X.used===exE().min*60)exAsk('시험 시간이 끝났어요','시험지를 낼까요?','제출하기',exGrade);
@@ -191,18 +212,22 @@ function exAsk(title,sub,yes,fn){
 }
 function exHome(){
   const log=load('hj-exam-log',[]),on=X&&X.step!=='done',e=EXAMS[0];
-  const go=id=>{const last=X&&X.refs?X:load('hj-exam-mix',null),m=id==='mix'?exShuffle(last):{};if(m.refs)save('hj-exam-mix',{refs:m.refs});
-    X={v:EXV,id,...m,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exHist=[];exSave();exPaper()};
+  const wl=exWrongs(),open=()=>{exWait=X.step==='run'&&exE().min>0;exPaper()};
+  const go=id=>{const last=X&&X.id==='mix'?X:load('hj-exam-mix',null),m=id==='mix'?exShuffle(last):id==='wrong'?exWrongPaper():{};if(id==='mix')save('hj-exam-mix',{refs:m.refs});
+    X={v:EXV,id,...m,ink:{},read:{},mark:{},used:0,step:'run',logged:false};exHist=[];exSave();open()};
   const start=id=>()=>on?exAsk('새 시험지로 풀까요?',`풀던 ${exName(X.id)}에 쓴 답은 지워져요.`,'새 시험지',()=>go(id)):go(id);
   $('#stage').className='ex';
-  $('#stage').replaceChildren(el('div',{class:'exhome'},
+  $('#stage').replaceChildren(el('div',{class:'exhome'},el('div',{},
     el('div',{class:'expaper'},el('h2',{},'한자실력급수 '+e.lv),el('p',{},`${e.qs.length}문제 · ${e.min}분`),
       el('p',{class:'muted'},'시험지에 펜으로 답을 쓰고, 다 풀면 제출해요.'),
       log.length?el('p',{class:'muted'},'지난 점수: '+log.slice(-3).map(l=>`${exName(l.id).replace(' 시험지','')} ${l.score}점${l.tr?'(따라쓰기)':''}`).join(' · ')):null),
-    on?exBtn('primary big',exPaper,`풀던 ${exName(X.id)} ${X.step==='mark'?'채점 이어서 하기':'이어서 풀기'}`):null,
-    el('div',{class:'exnew'},exBtn((on?'':'primary ')+'big',start('mix'),'🔀 섞은 시험지 풀기'),el('p',{class:'muted'},`시험지 ${EXAMS.length}장의 문제를 섞어서 매번 새로 나와요`)),
+    on?exBtn('primary big',open,`풀던 ${exName(X.id)} ${X.step==='mark'?'채점 이어서 하기':'이어서 풀기'}`):null,
+    el('div',{class:'exnew'},exBtn((on?'':'primary ')+'big',start('mix'),'🔀 섞은 시험지 풀기'),el('p',{class:'muted'},`시험지 ${EXAMS.length}장의 문제를 섞어서 매번 새로 나와요`))),
+    el('div',{},
     el('div',{class:'exnew'},el('p',{class:'muted'},'받은 시험지 그대로 풀기'),el('div',{class:'row center'},...EXAMS.slice().sort((a,b)=>a.no-b.no).map(x=>exBtn('',start(x.id),`제${x.no}회`)))),
-    X&&X.step==='done'?exBtn('',exPaper,`채점한 ${exName(X.id)} 보기`):null));
+    el('div',{class:'exnew exwr'},el('p',{class:'muted'},wl.length?`틀린 문제 ${wl.length}개가 모여 있어요`:'틀린 문제가 생기면 여기에 모여요'),
+      wl.length?el('div',{class:'row center'},exBtn('',start('wrong'),'📝 틀린 문제만 풀기'),exBtn('',()=>exCopy(wl),'✏️ 5번씩 쓰기')):null),
+    X&&X.step==='done'?exBtn('',exPaper,`채점한 ${exName(X.id)} 보기`):null)));
 }
 
 /* ---------- 시험지 ---------- */
@@ -237,11 +262,23 @@ function exPages(e){
     T('sub','■ 시험이 끝나면 감독위원에게 꼭 제출하세요 !'),
     el('div',{class:'org'},T('','사단법인 한자교육진흥회'),T('','한국한자실력평가원'))];
   const two=(l,r)=>el('div',{class:'cols'},el('div',{},...l),el('div',{},...r));
-  return [['cover',cover],
-    ['p1',[el('div',{class:'frame'},el('div',{class:'hd'},`${e.no?`제${e.no}회`:'섞은 시험지'} 한자실력급수 〔 `,el('b',{},e.lv),' 〕 문제지'),two([T('blue','객관식 (1~30번)'),exAskEl(a),...Q(a)],[exAskEl(b),...Q(b)])),foot(1)]],
+  const pages=l=>l.map(([k,kids],i)=>el('section',{class:'pg '+k,'data-p':i},el('div',{class:'in'},...kids),el('canvas',{class:'ink','aria-label':'답을 쓰는 시험지'})));
+  const hd=()=>el('div',{class:'hd'},`${e.no?`제${e.no}회`:e.name} 한자실력급수 〔 `,el('b',{},e.lv),' 〕 문제지');
+  if(e.id==='wrong'){
+    /* 틀린 문제만: 표지 없이, 문제가 있는 유형만. 단의 높이는 문제 수에 맞춰 너무 벌어지지 않게 */
+    const col=(h,...k)=>el('div',{class:'cin',style:`height:${Math.min(100,h)}%`},...k),has=p=>p.qs.length,n=p=>p.qs.length;
+    const sec=(k,t,cols)=>{cols=cols.filter(Boolean);if(!cols.length)return null;cols[0].prepend(T('blue',t));return [k,cols]};
+    const l=[sec('p1','객관식',[has(a)&&col(16+84*n(a)/10,exAskEl(a),...Q(a)),has(b)&&col(14+86*n(b)/10,exAskEl(b),...Q(b))]),
+      sec('p2','객관식',[has(c)&&col(36+64*Math.min(5,n(c))/5,exAskEl(c),exBogi(el('div',{class:'b5'},...[...c.o].map((t,i)=>el('span',{},circ(i)+t)))),...Q(c).slice(0,5)),n(c)>5&&col(88*(n(c)-5)/5,...Q(c).slice(5))]),
+      sec('p3','주관식',[(has(d)||has(f))&&col((has(d)?16+44*n(d)/10:4)+(has(f)?14+26*n(f)/4:0),...(has(d)?[exAskEl(d),exBogi(d.eg),...Q(d)]:[]),...(has(f)?[exAskEl(f),exBogi(f.eg),...Q(f)]:[])),
+        has(g)&&col(26+70*n(g)/6,exAskEl(g),exBogi(el('div',{class:'b3'},...g.o.map(t=>el('span',{},t)))),...Q(g))])].filter(Boolean);
+    return pages(l.map(([k,cols],i)=>[k,[el('div',{class:'frame'},i?null:hd(),two([cols[0]],[cols[1]||null])),el('div',{class:'pf'},el('span'),el('span',{},`틀린 문제 (${i+1})/(${l.length})쪽`),el('span'))]]));
+  }
+  return pages([['cover',cover],
+    ['p1',[el('div',{class:'frame'},hd(),two([T('blue','객관식 (1~30번)'),exAskEl(a),...Q(a)],[exAskEl(b),...Q(b)])),foot(1)]],
     ['p2',[el('div',{class:'frame'},two([exAskEl(c),exBogi(el('div',{class:'b5'},...[...c.o].map((t,i)=>el('span',{},circ(i)+t)))),...Q(c).slice(0,5)],[...Q(c).slice(5),el('div',{class:'next'},el('u',{},'뒷면'),'에 있는 문제도 ',el('u',{},'꼭'),' 풀어주세요',el('br'),'➜ ➜ ➜ ➜ ➜')])),foot(2)]],
     ['p3',[el('div',{class:'frame'},two([T('blue','주관식 (31~50번)'),exAskEl(d),exBogi(d.eg),...Q(d),exAskEl(f),exBogi(f.eg),...Q(f)],[exAskEl(g),exBogi(el('div',{class:'b3'},...g.o.map(t=>el('span',{},t)))),...Q(g),el('div',{class:'bye'},'- 수고하셨습니다 -')])),foot(3)]]
-  ].map(([k,kids],i)=>el('section',{class:'pg '+k,'data-p':i},el('div',{class:'in'},...kids),el('canvas',{class:'ink','aria-label':'답을 쓰는 시험지'})));
+  ]);
 }
 /* 확대: 화면의 한 점(x,y)이 제자리에 있도록 시험지 폭을 바꿈. 글씨 좌표는 비율이라 그대로 맞음 */
 const exRedraw=()=>document.querySelectorAll('#stage .pg').forEach(p=>exInk($('canvas',p),+p.dataset.p));
@@ -297,7 +334,7 @@ function exUndo(){
   X.ink[p]=X.ink[p].filter(t=>t!==s);exHist.pop();exSave();exInk($('canvas',pgs[p]),p);
 }
 function exPaper(){
-  const st=$('#stage'),run=X.step==='run';
+  const st=$('#stage'),run=X.step==='run',wait=run&&exWait,timed=exE().min>0;
   st.className='ex sheet'+(run&&exTrace()?' trace':'');
   exTool='pen';
   const pages=exPages(exE()),view=el('div',{id:'exView'},...pages);
@@ -305,12 +342,15 @@ function exPaper(){
   st.replaceChildren(el('div',{class:'exbar2',id:'exBar'},
       exBtn('sm',()=>{exSave();exHome()},'나가기'),
       run?el('button',{class:'btn sm fing','aria-pressed':String(exFinger),onclick:e=>{exFinger=!exFinger;document.querySelectorAll('#stage .ink').forEach(c=>c.style.touchAction=exFinger?'none':'');e.currentTarget.setAttribute('aria-pressed',String(exFinger));note(exFinger?'손가락으로도 써져요. 넘길 때는 두 손가락으로 밀어요.':'이제 펜으로만 써져요. 손가락으로는 시험지를 넘겨요.')}},'손가락 쓰기'):null,
-      run?el('button',{class:'btn sm fing','aria-pressed':String(exTrace()),onclick:e=>{const on=!exTrace();save('hj-exam-trace',on?1:0);st.classList.toggle('trace',on);e.currentTarget.setAttribute('aria-pressed',String(on));note(on?'31~50번 괄호에 연한 답이 나와요. 그 위에 따라 써요.':'연한 답을 숨겼어요.')}},'따라쓰기'):null,
-      el('div',{class:'seg'},...['표지','1쪽','2쪽','3쪽'].map((t,i)=>exBtn('sm',()=>view.scrollTo({top:pages[i].offsetTop-6,left:0,behavior:'smooth'}),t))),
-      el('div',{class:'seg zm',role:'group','aria-label':'시험지 크기'},exBtn('sm',()=>exZoomBtn(-1),'－ 작게'),el('span',{id:'exZt'},Math.round(exZ*100)+'%'),exBtn('sm',()=>exZoomBtn(1),'＋ 크게')),
-      run?el('span',{class:'tm'},'남은 시간 ',el('b',{id:'exTime'},exClock())):el('span',{class:'tm',id:'exRes'}),
-      run?exBtn('sm primary',()=>exAsk('시험지를 제출할까요?',exEmpty()||'제출하면 답을 고칠 수 없어요.','제출하기',exGrade),'제출하기'):null),
-    view,...(run?[exPad(st),el('div',{id:'exRub','aria-hidden':'true',hidden:true})]:[]));
+      run&&exE().qs.some(q=>q.type!=='pick')?el('button',{class:'btn sm fing','aria-pressed':String(exTrace()),onclick:e=>{const on=!exTrace();save('hj-exam-trace',on?1:0);st.classList.toggle('trace',on);e.currentTarget.setAttribute('aria-pressed',String(on));note(on?'한글로 쓰는 괄호에 연한 답이 나와요. 그 위에 따라 써요.':'연한 답을 숨겼어요.')}},'따라쓰기'):null,
+      wait?null:el('div',{class:'seg'},...pages.map((_,i)=>timed?(i?i+'쪽':'표지'):i+1+'쪽').map((t,i)=>exBtn('sm',()=>view.scrollTo({top:pages[i].offsetTop-6,left:0,behavior:'smooth'}),t))),
+      wait?null:el('div',{class:'seg zm',role:'group','aria-label':'시험지 크기'},exBtn('sm',()=>exZoomBtn(-1),'－ 작게'),el('span',{id:'exZt'},Math.round(exZ*100)+'%'),exBtn('sm',()=>exZoomBtn(1),'＋ 크게')),
+      run?el('span',{class:'tm'},...(timed?['남은 시간 ',el('b',{id:'exTime'},exClock())]:['틀린 문제 '+exE().qs.length+'개'])):el('span',{class:'tm',id:'exRes'}),
+      run&&!wait?exBtn('sm primary',()=>exAsk('시험지를 제출할까요?',exEmpty()||'제출하면 답을 고칠 수 없어요.','제출하기',exGrade),'제출하기'):null),
+    view,...(run?[exPad(st),el('div',{id:'exRub','aria-hidden':'true',hidden:true})]:[]),
+    /* 시험지를 다 펼친 뒤 시작을 눌러야 시간이 가고 쓸 수 있음 */
+    ...(wait?[el('div',{class:'exgo'},el('div',{class:'ovbox'},el('h2',{},exName(X.id)),el('p',{class:'muted'},X.used?`남은 시간은 ${exClock()}이에요. 준비되면 눌러요.`:`시간은 ${exE().min}분이에요. 준비되면 눌러요.`),
+      el('button',{class:'btn primary big',onclick:()=>{exWait=false;exPaper()}},X.used?'이어서 시작':'시작')))]:[]));
   exPinch(view);
   pages.forEach((p,i)=>exInk($('canvas',p),i));
   if(!run)exMarks();
@@ -357,7 +397,7 @@ function exInk(cv,p){
   cv.onpointerup=cv.onpointercancel=e=>{
     touches.delete(e.pointerId);
     if(!cur||e.pointerId!==pid)return;
-    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];exHist.push([p,cur]);if(p===3&&exTrace())X.tr=1;all()}
+    if(!rub){(X.ink[p]=X.ink[p]||[]).push(cur);exLast=[p,cur[0],cur[1]];exHist.push([p,cur]);if(exTrace()&&$('.gd',cv.parentNode))X.tr=1;all()}
     cur=null;pid=null;ring(null);exSave();
   };
   /* 펜으로 쓰는 동안에는 화면이 밀리지 않게, 손가락은 그대로 스크롤되게 함 */
@@ -464,7 +504,8 @@ async function exRegrade(){
 function exChanged(was){
   const e=exE();
   e.qs.forEach(q=>{if(was[q.n]===false&&X.mark[q.n]===true&&exOwn(q)){const c=ALL.find(c=>c.h===q.ch);if(c)hit(c)}});
-  const l=load('hj-exam-log',[]);if(l.length){l[l.length-1].score=exScore();save('hj-exam-log',l)}
+  exCollect(e.qs.filter(q=>was[q.n]!==X.mark[q.n]),true);
+  const l=load('hj-exam-log',[]);if(l.length&&X.id!=='wrong'){l[l.length-1].score=exScore();save('hj-exam-log',l)}
   const old=e.qs.filter(q=>was[q.n]===true).length;if(X.won==null)X.won=old>=e.pass;
   if(!X.won&&exRight()>=e.pass){X.won=true;award();showOv('시험 합격!',`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기')}
   exSave();
@@ -477,20 +518,67 @@ function exSettle(){
     if(!X.logged){
       X.logged=true;X.won=pass;
       exE().qs.forEach(q=>{const c=exOwn(q)&&ALL.find(c=>c.h===q.ch);if(c)(X.mark[q.n]?hit:miss)(c)});
-      save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore(),...(X.tr?{tr:1}:{})}).slice(-30));
+      exCollect(exE().qs);
+      if(X.id!=='wrong')save('hj-exam-log',load('hj-exam-log',[]).concat({date:today(),id:X.id,score:exScore(),...(X.tr?{tr:1}:{})}).slice(-30));
       if(pass)award();else logRound();
     }
     exSave();
-    if(S.mode==='exam'&&$('#exRes')){if(pass)showOv('시험 합격!',`${exScore()}점 · ${exE().qs.length}문제 중 ${exRight()}개 맞혔어요`,()=>{},true,null,'시험지 보기');$('#exView').scrollTop=0}
+    if(S.mode==='exam'&&$('#exRes')){exResult(pass);$('#exView').scrollTop=0}
   }
   if($('#exRes'))exMarks();
+}
+/* 이 시험지에서 틀린 문제 */
+const exMine=()=>{const k=new Set(exE().qs.filter(q=>X.mark[q.n]===false).map(exWKey));return exWrongs().filter(w=>k.has(w.p+'/'+w.k))};
+function exResult(pass){
+  const m=exMine(),e=exE(),sub=`${exScore()}점 · ${e.qs.length}문제 중 ${exRight()}개 맞혔어요`;
+  const go=exBtn('primary big',()=>{hideOv();exCopy(exMine())},`틀린 문제 ${m.length}개 5번씩 쓰기`);
+  if(pass){showOv(X.id==='wrong'?'모두 맞혔어요!':'시험 합격!',sub,()=>{},true,null,'시험지 보기');if(m.length){$('#ov .row .primary').classList.remove('primary');$('#ov .row').prepend(go)}return}
+  $('#ov').replaceChildren(el('div',{class:'ovbox',role:'dialog','aria-modal':'true','aria-label':'채점 결과'},el('h2',{},'끝까지 풀었어요!'),el('p',{class:'muted'},sub),el('div',{class:'row center',style:'margin-top:12px'},m.length?go:null,exBtn('big',hideOv,'시험지 보기'))));
+  $('#ov').classList.add('show');
+}
+/* ---------- 틀린 문제 5번씩 쓰기 ----------
+   번호로 답하는 문제는 한자를, 한글로 답하는 문제는 한글 답을 씀. 칸마다 연한 글씨가 있고 다섯 칸을 다 써야 다음으로 넘어감 */
+const exCopyOf=w=>{
+  const e=EXAMS.find(e=>e.id===w.r[0]),q=e.qs[w.r[1]],c=ALL.find(c=>c.h===w.k),h=w.p===5?(q.q.match(/\[\s*(.+?)\s*\]/)||[])[1]:w.k;
+  return w.p<3?{t:w.k,h:w.k,s:c?say(c):''}:{t:q.ok[0],h,s:q.ok[0]};
+};
+function exCopy(list){
+  const todo=[],by={};let at=0;
+  const left=list.filter(w=>!w.w);(left.length?left:list).forEach(w=>{const c=exCopyOf(w);if(by[c.t+c.h])by[c.t+c.h].ws.push(w);else todo.push(by[c.t+c.h]={...c,ws:[w]})});
+  if(!todo.length)return;
+  const st=$('#stage');
+  const quit=()=>{exHome();fitStage()};
+  const draw=()=>{
+    const c=todo[at],ink=[],n=[...c.t].length,cv=el('canvas',{'aria-label':'다섯 번 쓰는 칸'}),cells=Array.from({length:5},(_,i)=>el('div',{class:'cell'},el('span',{'aria-hidden':'true',style:`--n:${n>1?(n*.98+.15).toFixed(2):1.12}`},c.t)));
+    const box=el('div',{class:'cells5 '+(n===1?'one':n===2?'two':'long')},...cells,cv);
+    const nx=exBtn('primary big',()=>{
+      const ks=new Set(c.ws.map(w=>w.p+'/'+w.k)),l=exWrongs();l.forEach(w=>{if(ks.has(w.p+'/'+w.k))w.w=1});save('hj-exam-wrong',l);
+      if(++at<todo.length)return draw();
+      sfx.win();burst(innerWidth/2,innerHeight/2,24);quit();
+      exAsk('다 썼어요! 참 잘했어요',`${todo.length}개를 5번씩 썼어요. 이제 틀린 문제만 다시 풀어 볼까요?`,'풀어 보기',()=>{const b=[...st.querySelectorAll('.exwr .btn')][0];if(b)b.click()});
+    },at<todo.length-1?'다음 글자':'다 썼어요');
+    const count=el('b'),filled=()=>{const b=cv.getBoundingClientRect(),on=new Set();ink.forEach(s=>{let x=0,y=0;s.forEach(p=>{x+=p[0];y+=p[1]});x=b.left+x/s.length*b.width;y=b.top+y/s.length*b.height;cells.forEach((d,i)=>{const r=d.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)on.add(i)})});return on};
+    const show=()=>{const o=filled();cells.forEach((d,i)=>d.classList.toggle('ok',o.has(i)));count.textContent=`${o.size} / 5번`;nx.disabled=o.size<5};
+    const g=cv.getContext('2d'),line=(s,i)=>{const w=cv.width,h=cv.height,a=s[Math.max(0,i-1)];g.beginPath();g.moveTo(a[0]*w,a[1]*h);g.lineTo(s[i][0]*w+.1,s[i][1]*h);g.stroke()};
+    const all=()=>{const r=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;g.lineCap=g.lineJoin='round';g.strokeStyle='#0B1E6B';g.lineWidth=Math.max(5,Math.min(cells[0].clientHeight,cells[0].clientWidth)*.045)*r;ink.forEach(s=>s.forEach((_,i)=>line(s,i)))};
+    let cur=null,pid=null,penAt=-1e4;const pt=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};
+    cv.onpointerdown=e=>{if(cur||e.pointerType==='touch'&&performance.now()-penAt<1500)return;if(e.pointerType==='pen')penAt=performance.now();e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}pid=e.pointerId;cur=[pt(e)];line(cur,0)};
+    cv.onpointermove=e=>{if(!cur||e.pointerId!==pid)return;if(e.pointerType==='pen')penAt=performance.now();const v=e.getCoalescedEvents?e.getCoalescedEvents():[];(v.length?v:[e]).forEach(q=>{cur.push(pt(q));line(cur,cur.length-1)})};
+    cv.onpointerup=cv.onpointercancel=e=>{if(!cur||e.pointerId!==pid)return;ink.push(cur);cur=null;show()};
+    st.className='ex sheet copy';
+    st.replaceChildren(el('div',{class:'exbar2'},exBtn('sm',quit,'나가기'),el('span',{class:'cpn'},`틀린 문제 쓰기 ${at+1} / ${todo.length}`),el('span',{class:'tm'},count)),
+      el('div',{class:'model'},el('b',{},c.h),el('span',{},c.s)),box,
+      el('div',{class:'row center cpb'},exBtn('big',()=>{ink.pop();all();show()},'↩ 되돌리기'),exBtn('big',()=>{ink.length=0;all();show()},'모두 지우기'),nx));
+    all();show();if(st.ro)st.ro.disconnect();(st.ro=new ResizeObserver(()=>{if(cv.isConnected)all()})).observe(cv);
+  };
+  draw();
 }
 /* 시험지 위에 빨간 색연필로 채점한 것처럼 표시. 표시를 누르면 맞음/틀림을 고칠 수 있음 */
 function exMarks(){
   const un=exUnsure().length,r=$('#exRes');
   if(exBusy){r.textContent='채점하고 있어요…';return}
-  r.replaceChildren(...(un?[`못 읽은 답 ${un}개 (?를 눌러 고쳐 주세요) `,exBtn('sm primary',exGrade,'다시 읽기')]:[el('b',{},`${exScore()}점`),` ${exRight()} / ${exE().qs.length} · 잘못 읽었으면 ○ ／를 눌러 고쳐요 `,exBtn('sm',()=>exAsk('다시 채점할까요?','쓴 글씨를 처음부터 다시 읽어요. 손으로 고친 표시는 그대로 둬요.','다시 채점',exRegrade),'다시 채점')]));
-  $('#exSc').textContent=un?'':exScore();
+  r.replaceChildren(...(un?[`못 읽은 답 ${un}개 (?를 눌러 고쳐 주세요) `,exBtn('sm primary',exGrade,'다시 읽기')]:[el('b',{},`${exScore()}점`),` ${exRight()} / ${exE().qs.length} · 잘못 읽었으면 ○ ／를 눌러 고쳐요 `,exBtn('sm',()=>exAsk('다시 채점할까요?','쓴 글씨를 처음부터 다시 읽어요. 손으로 고친 표시는 그대로 둬요.','다시 채점',exRegrade),'다시 채점'),exMine().length?exBtn('sm primary',()=>exCopy(exMine()),'틀린 문제 5번씩 쓰기'):null].filter(Boolean)));
+  if($('#exSc'))$('#exSc').textContent=un?'':exScore();
   document.querySelectorAll('#stage .q').forEach(d=>{
     const q=exE().qs[+d.dataset.q],m=X.mark[q.n];
     d.querySelectorAll('.mk,.fix').forEach(k=>k.remove());
